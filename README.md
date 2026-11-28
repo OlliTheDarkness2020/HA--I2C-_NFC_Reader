@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader"><img src="https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5?logo=homeassistant&logoColor=white&style=flat-square" alt="Home Assistant 2026.11+"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Marketplace-Custom%20repository-41BDF5?logo=homeassistant&logoColor=white&style=flat-square" alt="Marketplace custom repository"></a>
+  <a href="https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader/releases/latest"><img src="https://img.shields.io/github/v/release/OlliTheDarkness2020/HA--I2C-_NFC_Reader?style=flat-square" alt="Latest release"></a>
   <a href="https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader/actions/workflows/ci.yml"><img src="https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="#haos-app-bridge"><img src="https://img.shields.io/badge/HAOS-App-18BC9C?style=flat-square" alt="HAOS app"></a>
 </p>
@@ -574,12 +575,12 @@ Das ist beabsichtigt: Solange der Tag auf dem Leser bleibt, wird er nicht erneut
 - Eintragsdaten und Optionen
 - Firmware-Rohdaten und Version
 - Verbindungsstatus
-- letzter Scan inklusive NDEF-Rohdaten
-- letzte Zuordnung
-- zuletzt gesehene UIDs
-- allen Zuordnungen inklusive Aktionen
+- letzter Scan mit Tag-Typ, ATQA/SAK, NDEF-Größe und -Fehler
+- letzte Zuordnung (redigiert)
+- zuletzt gesehene UIDs (redigiert)
+- Zuordnungen mit Aktivierungsstatus; UID, Titel, Aktionen und NDEF-Filter redigiert
 
-Die Diagnose kann Aktionen mit sensiblen Daten enthalten; vor dem Teilen prüfen.
+Aktionen, Tag-UIDs, NDEF-Text, NDEF-URI, NDEF-Rohdaten und NDEF-Filter werden vor der Ausgabe durch `**REDACTED**` ersetzt. Eintragsdaten, Optionen, Firmware und Verbindungsstatus bleiben sichtbar.
 
 ### Entwicklung und Tests
 
@@ -1128,7 +1129,7 @@ This is intended while the tag stays on the reader. Remove and re-apply the tag,
 
 ### Diagnostics
 
-**Settings → Devices & services → NFC Reader (I2C) → Download diagnostics** returns JSON with entry data/options, firmware, connectivity, the last scan including raw NDEF, the last mapping, recent UIDs, and all mappings with actions. Review it for sensitive data before sharing.
+**Settings → Devices & services → NFC Reader (I2C) → Download diagnostics** returns JSON with entry data/options, firmware, connectivity, the last scan (tag type, ATQA/SAK, NDEF size/error), last mapping, recent UIDs, and mappings. Actions, tag UIDs, NDEF text/URI/raw data, record payloads, and NDEF filters are replaced with `**REDACTED**`; entry data, options, firmware, and connectivity remain visible.
 
 ### Development
 
