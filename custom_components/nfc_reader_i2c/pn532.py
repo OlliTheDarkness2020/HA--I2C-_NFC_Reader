@@ -196,7 +196,7 @@ class Pn532I2C:
         time.sleep(BUS_FREE_TIME)
         self._transport.write(frame)
 
-        ack = self._read_frame(ACK_TIMEOUT)
+        ack = self._read_ack(ACK_TIMEOUT)
         if ack != ACK:
             raise Pn532FrameError("missing PN532 ACK")
 
@@ -210,16 +210,23 @@ class Pn532I2C:
 
         return response[7:-2]
 
-    def _read_frame(self, timeout: float) -> bytes:
-        """Read one complete PN532 frame, including the special ACK frame."""
+    def _read_ack(self, timeout: float) -> bytes:
+        """Read the six-byte ACK in one transaction, including the ready byte."""
 
         deadline = time.monotonic() + timeout
-        payload = self._read_ready_payload(deadline)
+        payload = self._read_ready_payload(deadline, len(ACK) + 1, "ACK")
+        if payload[:6] != ACK:
+            raise Pn532FrameError("missing PN532 ACK")
+        return ACK
+
+    def _read_frame(self, timeout: float) -> bytes:
+        """Read one complete PN532 response frame."""
+
+        deadline = time.monotonic() + timeout
+        payload = self._read_ready_payload(deadline, FRAME_BUFFER_SIZE, "frame")
 
         if len(payload) < 6:
             raise Pn532FrameError("short PN532 frame")
-        if payload[:6] == ACK:
-            return ACK
         if payload[:3] != PREAMBLE:
             raise Pn532FrameError("invalid PN532 preamble")
 
@@ -239,13 +246,18 @@ class Pn532I2C:
             raise Pn532FrameError("invalid PN532 data checksum")
         return frame
 
-    def _read_ready_payload(self, deadline: float) -> bytes:
-        """Read a complete frame in one I2C transaction before the next stop.
+    def _read_ready_payload(
+        self,
+        deadline: float,
+        read_length: int,
+        label: str,
+    ) -> bytes:
+        """Read one transaction and return the payload after the ready byte.
 
         The PN532 only releases its I2C buffer after the complete response has
         been read. Reading just the header and then starting a second
-        transaction leaves the device busy, so this method always asks for a
-        buffer large enough to hold the complete frame.
+        transaction leaves the device busy, so response reads ask for a buffer
+        large enough to hold the complete frame in one transaction.
         """
 
         last_state = "no response"
@@ -254,7 +266,7 @@ class Pn532I2C:
             # next START condition.
             time.sleep(BUS_FREE_TIME)
             try:
-                data = self._transport.read(FRAME_BUFFER_SIZE)
+                data = self._transport.read(read_length)
             except OSError as err:
                 last_state = f"I2C error: {err}"
             else:
@@ -271,5 +283,5 @@ class Pn532I2C:
                     last_state = "empty read"
             if time.monotonic() >= deadline:
                 raise Pn532TimeoutError(
-                    f"PN532 did not become ready for a frame read ({last_state})"
+                    f"PN532 did not become ready for {label} ({last_state})"
                 )
