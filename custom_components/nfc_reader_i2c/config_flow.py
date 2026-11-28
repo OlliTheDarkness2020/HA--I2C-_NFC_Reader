@@ -134,7 +134,6 @@ PIN_SELECTOR = SelectSelector(
 LED_ROLE_SELECTOR = SelectSelector(
     SelectSelectorConfig(
         options=[
-            SelectOptionDict(value=ROLE_NONE, label="–"),
             SelectOptionDict(value=PATTERN_SUCCESS, label="OK (mapping ran)"),
             SelectOptionDict(value=PATTERN_UNKNOWN, label="Unknown tag"),
             SelectOptionDict(value=PATTERN_ERROR, label="Error (action failed)"),
@@ -218,9 +217,7 @@ OPTIONS_SCHEMA = probatio.Schema(
         probatio.Required(CONF_BUZZER_PIN, default=PIN_NONE): PIN_SELECTOR,
         probatio.Required(CONF_LED_PIN, default=PIN_NONE): PIN_SELECTOR,
         probatio.Required(CONF_LED2_PIN, default=PIN_NONE): PIN_SELECTOR,
-        probatio.Required(CONF_LED2_ROLE, default=ROLE_NONE): LED_ROLE_SELECTOR,
         probatio.Required(CONF_LED3_PIN, default=PIN_NONE): PIN_SELECTOR,
-        probatio.Required(CONF_LED3_ROLE, default=ROLE_NONE): LED_ROLE_SELECTOR,
         probatio.Required(CONF_ACTIVE_LOW, default=False): bool,
         probatio.Required(CONF_SUCCESS_BEEPS, default=1): COUNT_SELECTOR,
         probatio.Required(CONF_UNKNOWN_BEEPS, default=2): COUNT_SELECTOR,
@@ -436,6 +433,32 @@ class NfcReaderI2cConfigFlow(ConfigFlow, domain=DOMAIN):
 class NfcReaderI2cOptionsFlow(OptionsFlow):
     """Live-editable options."""
 
+    def __init__(self) -> None:
+        self._pending: dict[str, Any] = {}
+
+    def _led_role_fields(self) -> dict[Any, Any]:
+        """Return role selectors only for extra LEDs with a configured pin."""
+
+        options = ReaderOptions.from_mapping(self.config_entry.options)
+        stored_roles = {
+            CONF_LED2_ROLE: options.led2_role,
+            CONF_LED3_ROLE: options.led3_role,
+        }
+        fields: dict[Any, Any] = {}
+        for pin_key, role_key in (
+            (CONF_LED2_PIN, CONF_LED2_ROLE),
+            (CONF_LED3_PIN, CONF_LED3_ROLE),
+        ):
+            if str(self._pending.get(pin_key, PIN_NONE)) == PIN_NONE:
+                continue
+            default_role = stored_roles[role_key]
+            if default_role == ROLE_NONE:
+                default_role = PATTERN_SUCCESS
+            fields[
+                probatio.Required(role_key, default=default_role)
+            ] = LED_ROLE_SELECTOR
+        return fields
+
     async def async_step_init(
         self,
         user_input: dict[str, Any] | None = None,
@@ -443,7 +466,12 @@ class NfcReaderI2cOptionsFlow(OptionsFlow):
         """Handle the options form."""
 
         if user_input is not None:
-            if (error := validate_feedback_config(user_input)) is not None:
+            if (
+                error := validate_feedback_config(
+                    user_input,
+                    require_roles=False,
+                )
+            ) is not None:
                 return self.async_show_form(
                     step_id="init",
                     data_schema=self.add_suggested_values_to_schema(
@@ -452,7 +480,10 @@ class NfcReaderI2cOptionsFlow(OptionsFlow):
                     ),
                     errors={"base": error},
                 )
-            return self.async_create_entry(data=user_input)
+            self._pending = dict(user_input)
+            if self._led_role_fields():
+                return await self.async_step_led_roles()
+            return self.async_create_entry(data=self._pending)
 
         options = ReaderOptions.from_mapping(self.config_entry.options)
         return self.async_show_form(
@@ -461,6 +492,34 @@ class NfcReaderI2cOptionsFlow(OptionsFlow):
                 OPTIONS_SCHEMA,
                 options.as_mapping(),
             ),
+        )
+
+    async def async_step_led_roles(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Ask for the meaning of each configured extra LED."""
+
+        fields = self._led_role_fields()
+        if not fields:
+            return self.async_create_entry(data=self._pending)
+
+        if user_input is not None:
+            data = {**self._pending, **user_input}
+            if (error := validate_feedback_config(data)) is not None:
+                return self.async_show_form(
+                    step_id="led_roles",
+                    data_schema=self.add_suggested_values_to_schema(
+                        probatio.Schema(fields),
+                        data,
+                    ),
+                    errors={"base": error},
+                )
+            return self.async_create_entry(data=data)
+
+        return self.async_show_form(
+            step_id="led_roles",
+            data_schema=probatio.Schema(fields),
         )
 
 

@@ -311,9 +311,9 @@ Die Optionen sind unter **Einstellungen → Geräte & Dienste → NFC Reader (I2
 | Buzzer-Pin | `none` | `P32`/`P34` für PN532 oder `GPIO4`–`GPIO27` für Raspberry Pi |
 | LED-Pin | `none` | `P32`/`P34` für PN532 oder `GPIO4`–`GPIO27` für Raspberry Pi |
 | LED 2 – Pin | `none` | Optional: Raspberry-Pi-GPIO `GPIO4`–`GPIO27` |
-| LED 2 – Bedeutung | `none` | `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
+| LED 2 – Bedeutung | – | Wird im zweiten Schritt abgefragt, sobald ein Pin gewählt ist; `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
 | LED 3 – Pin | `none` | Optional: Raspberry-Pi-GPIO `GPIO4`–`GPIO27` |
-| LED 3 – Bedeutung | `none` | `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
+| LED 3 – Bedeutung | – | Wird im zweiten Schritt abgefragt, sobald ein Pin gewählt ist; `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
 | Raspberry-Pi-GPIO-Chip | `0` | `/dev/gpiochipN` für direkte Nutzung; Pi 4 = 0, Pi 5 ggf. 4. Bei der Bridge wählt die Bridge-App den Chip. |
 | Active-Low-Ausgänge | aus | Logik invertieren, wenn Buzzer/LED bei LOW aktiv sind |
 | Pulse bei Erfolg | `1` | Anzahl der Pulse nach einer ausgeführten Zuordnung (0–5) |
@@ -332,6 +332,8 @@ LED 2 und LED 3 sind optional. Sie hängen immer an Raspberry-Pi-GPIOs (direkt o
 | Unbekannter Tag | Pulsmuster, wenn keine Zuordnung passt |
 | Fehler | Pulsmuster, wenn eine Aktion fehlschlägt |
 | Störung | Dauerlicht, solange der Leser nicht erreichbar ist; aus nach der Wiederverbindung |
+
+Die Bedeutung wird erst auf der zweiten Seite der Optionen abgefragt, und nur für LEDs, deren Pin nicht `none` ist. Für eine neue LED ist `OK` vorausgewählt.
 
 Pulsanzahl, Pulsdauer und Pause gelten wie bei Buzzer und LED 1. Die Störungs-LED bleibt auch im Debug-Modus aktiv, weil sie den Hardwarezustand anzeigt.
 
@@ -902,9 +904,9 @@ Open **Settings → Devices & services → NFC Reader (I2C) → Configure**. Cha
 | Buzzer pin | `none` | `P32`/`P34` for PN532 or `GPIO4`–`GPIO27` for Raspberry Pi |
 | LED pin | `none` | `P32`/`P34` for PN532 or `GPIO4`–`GPIO27` for Raspberry Pi |
 | LED 2 pin | `none` | Optional: Raspberry Pi GPIO `GPIO4`–`GPIO27` |
-| LED 2 meaning | `none` | `OK`, `Unknown tag`, `Error`, or `Fault` |
+| LED 2 meaning | – | Asked on a second step once a pin is set; `OK`, `Unknown tag`, `Error`, or `Fault` |
 | LED 3 pin | `none` | Optional: Raspberry Pi GPIO `GPIO4`–`GPIO27` |
-| LED 3 meaning | `none` | `OK`, `Unknown tag`, `Error`, or `Fault` |
+| LED 3 meaning | – | Asked on a second step once a pin is set; `OK`, `Unknown tag`, `Error`, or `Fault` |
 | Raspberry Pi GPIO chip | `0` | `/dev/gpiochipN` for direct use; Pi 4 = 0, Pi 5 may be 4. The bridge app selects the chip in bridge mode. |
 | Active low outputs | off | Invert the outputs for active-low hardware |
 | Success pulses | `1` | Pulses after a mapping runs (0–5) |
@@ -923,6 +925,8 @@ LED 2 and LED 3 are optional. They always use Raspberry Pi GPIOs (directly or th
 | Unknown tag | Pulse pattern when no mapping matches |
 | Error | Pulse pattern when an action fails |
 | Fault | Steady light while the reader is offline; off after reconnecting |
+
+The meaning is only asked on the second options step, and only for LEDs whose pin is not `none`. A new LED defaults to `OK`.
 
 Pulse count, duration, and pause apply as for the buzzer and LED 1. The fault LED also stays active in debug mode because it reflects the hardware state.
 

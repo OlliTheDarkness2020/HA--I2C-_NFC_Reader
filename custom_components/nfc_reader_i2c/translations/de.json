@@ -64,9 +64,7 @@
           "buzzer_pin": "Buzzer-Pin",
           "led_pin": "LED-Pin",
           "led2_pin": "LED 2 – Pin",
-          "led2_role": "LED 2 – Bedeutung",
           "led3_pin": "LED 3 – Pin",
-          "led3_role": "LED 3 – Bedeutung",
           "pi_gpiochip": "Raspberry-Pi-GPIO-Chip",
           "active_low": "Active-Low-Ausgänge",
           "success_beeps": "Pulse bei Erfolg",
@@ -84,9 +82,7 @@
           "buzzer_pin": "Rückmeldungs-Pin: P32/P34 für den PN532 oder GPIO4 bis GPIO27 für den Raspberry Pi. `none` deaktiviert diesen Ausgang.",
           "led_pin": "Rückmeldungs-Pin: P32/P34 für den PN532 oder GPIO4 bis GPIO27 für den Raspberry Pi. `none` deaktiviert diesen Ausgang.",
           "led2_pin": "Optionale zweite LED an einem Raspberry-Pi-GPIO (GPIO4 bis GPIO27). Sie wird immer über den Raspberry Pi angesteuert, auch wenn Buzzer und erste LED die PN532-Pins nutzen. `none` deaktiviert sie.",
-          "led2_role": "Was die zweite LED signalisiert: OK nach ausgeführter Zuordnung, unbekannter Tag, Fehler bei fehlgeschlagener Aktion oder Störung, solange der Leser nicht erreichbar ist (Dauerlicht).",
           "led3_pin": "Optionale dritte LED an einem Raspberry-Pi-GPIO (GPIO4 bis GPIO27). Sie wird immer über den Raspberry Pi angesteuert, auch wenn Buzzer und erste LED die PN532-Pins nutzen. `none` deaktiviert sie.",
-          "led3_role": "Was die dritte LED signalisiert: OK nach ausgeführter Zuordnung, unbekannter Tag, Fehler bei fehlgeschlagener Aktion oder Störung, solange der Leser nicht erreichbar ist (Dauerlicht).",
           "pi_gpiochip": "GPIO-Chipnummer für direktes Raspberry-Pi-Feedback (0 beim Raspberry Pi 4; beim Raspberry Pi 5 ggf. 4). Bei Feedback über die HAOS-Bridge wird sie ignoriert.",
           "active_low": "Ausgänge invertieren, wenn Buzzer oder LED active-low sind.",
           "success_beeps": "Anzahl der Pulse, wenn eine Zuordnung ausgeführt wird.",
@@ -94,6 +90,18 @@
           "error_beeps": "Anzahl der Pulse, wenn eine Aktion fehlschlägt.",
           "beep_duration": "Länge eines Pulses in Millisekunden.",
           "beep_pause": "Pause zwischen den Pulsen in Millisekunden."
+        }
+      },
+      "led_roles": {
+        "title": "LED-Bedeutungen",
+        "description": "Angezeigt werden nur Zusatz-LEDs mit gewähltem Pin. Lege fest, was jede von ihnen signalisiert.",
+        "data": {
+          "led2_role": "LED 2 – Bedeutung",
+          "led3_role": "LED 3 – Bedeutung"
+        },
+        "data_description": {
+          "led2_role": "Was die zweite LED signalisiert: OK nach ausgeführter Zuordnung, unbekannter Tag, Fehler bei fehlgeschlagener Aktion oder Störung, solange der Leser nicht erreichbar ist (Dauerlicht).",
+          "led3_role": "Was die dritte LED signalisiert: OK nach ausgeführter Zuordnung, unbekannter Tag, Fehler bei fehlgeschlagener Aktion oder Störung, solange der Leser nicht erreichbar ist (Dauerlicht)."
         }
       }
     },

@@ -64,9 +64,7 @@
           "buzzer_pin": "Buzzer pin",
           "led_pin": "LED pin",
           "led2_pin": "Second LED pin",
-          "led2_role": "Second LED meaning",
           "led3_pin": "Third LED pin",
-          "led3_role": "Third LED meaning",
           "pi_gpiochip": "Raspberry Pi GPIO chip",
           "active_low": "Active low outputs",
           "success_beeps": "Success pulses",
@@ -84,9 +82,7 @@
           "buzzer_pin": "Feedback pin: P32/P34 for the PN532 or GPIO4 to GPIO27 for the Raspberry Pi. Select none to disable this output.",
           "led_pin": "Feedback pin: P32/P34 for the PN532 or GPIO4 to GPIO27 for the Raspberry Pi. Select none to disable this output.",
           "led2_pin": "Optional second LED on a Raspberry Pi GPIO (GPIO4 to GPIO27). It is always driven through the Raspberry Pi, also when the buzzer and first LED use the PN532 pins. Select none to disable.",
-          "led2_role": "What the second LED signals: OK after a mapping runs, unknown tag, error when an action fails, or fault while the reader is offline (steady light).",
           "led3_pin": "Optional third LED on a Raspberry Pi GPIO (GPIO4 to GPIO27). It is always driven through the Raspberry Pi, also when the buzzer and first LED use the PN532 pins. Select none to disable.",
-          "led3_role": "What the third LED signals: OK after a mapping runs, unknown tag, error when an action fails, or fault while the reader is offline (steady light).",
           "pi_gpiochip": "GPIO chip number for direct Raspberry Pi feedback (0 on a Raspberry Pi 4; can be 4 on a Raspberry Pi 5). It is ignored when feedback goes through the HAOS bridge.",
           "active_low": "Invert the outputs if the buzzer or LED is active low.",
           "success_beeps": "Number of pulses when a mapping runs.",
@@ -94,6 +90,18 @@
           "error_beeps": "Number of pulses when an action fails.",
           "beep_duration": "Length of each pulse in milliseconds.",
           "beep_pause": "Pause between pulses in milliseconds."
+        }
+      },
+      "led_roles": {
+        "title": "LED meanings",
+        "description": "Only extra LEDs with a configured pin are shown. Choose what each one signals.",
+        "data": {
+          "led2_role": "Second LED meaning",
+          "led3_role": "Third LED meaning"
+        },
+        "data_description": {
+          "led2_role": "What the second LED signals: OK after a mapping runs, unknown tag, error when an action fails, or fault while the reader is offline (steady light).",
+          "led3_role": "What the third LED signals: OK after a mapping runs, unknown tag, error when an action fails, or fault while the reader is offline (steady light)."
         }
       }
     },

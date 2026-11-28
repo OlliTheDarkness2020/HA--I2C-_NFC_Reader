@@ -215,6 +215,8 @@ def test_validate_feedback_config() -> None:
         CONF_LED2_ROLE: ROLE_NONE,
     }
     assert validate_feedback_config(pin_without_role) == "led_role_required"
+    assert validate_feedback_config(pin_without_role, require_roles=False) is None
+    assert validate_feedback_config(valid, require_roles=False) is None
 
     wrong_controller = {
         CONF_FEEDBACK_CONTROLLER: CONTROLLER_RASPBERRY_PI,

@@ -130,8 +130,16 @@ def pi_output_values(
     return values
 
 
-def validate_feedback_config(data: Mapping[str, Any]) -> str | None:
-    """Return a form error key for an inconsistent feedback configuration."""
+def validate_feedback_config(
+    data: Mapping[str, Any],
+    *,
+    require_roles: bool = True,
+) -> str | None:
+    """Return a form error key for an inconsistent feedback configuration.
+
+    With require_roles=False a configured extra LED may still wait for its
+    meaning, which the options flow asks for on a separate step.
+    """
 
     controller = str(
         data.get(CONF_FEEDBACK_CONTROLLER, DEFAULT_FEEDBACK_CONTROLLER)
@@ -160,7 +168,7 @@ def validate_feedback_config(data: Mapping[str, Any]) -> str | None:
             continue
         if pin not in PI_PIN_OPTIONS:
             return "led_requires_gpio"
-        if role == ROLE_NONE:
+        if require_roles and role == ROLE_NONE:
             return "led_role_required"
         extra_pins.append(pin)
 

@@ -18,9 +18,9 @@ Die Einrichtung legt den Reader an; die Optionen steuern das laufende Verhalten.
 | Buzzer-Pin | `keiner` | `P32`, `P34`, `GPIO4`–`GPIO27` | Pin für Buzzer |
 | LED-Pin | `keiner` | `P32`, `P34`, `GPIO4`–`GPIO27` | Pin für LED |
 | LED 2 – Pin | `keiner` | `GPIO4`–`GPIO27` | Optionaler Pin für die zweite LED |
-| LED 2 – Bedeutung | `keine` | `OK`, `Unbekannter Tag`, `Fehler`, `Störung` | Was die zweite LED signalisiert |
+| LED 2 – Bedeutung | – | `OK`, `Unbekannter Tag`, `Fehler`, `Störung` | Wird im zweiten Schritt abgefragt, sobald ein Pin gesetzt ist |
 | LED 3 – Pin | `keiner` | `GPIO4`–`GPIO27` | Optionaler Pin für die dritte LED |
-| LED 3 – Bedeutung | `keine` | `OK`, `Unbekannter Tag`, `Fehler`, `Störung` | Was die dritte LED signalisiert |
+| LED 3 – Bedeutung | – | `OK`, `Unbekannter Tag`, `Fehler`, `Störung` | Wird im zweiten Schritt abgefragt, sobald ein Pin gesetzt ist |
 | Pi-GPIO-Chip | `0` | 0–7 | `/dev/gpiochipN` im Direct-Modus |
 | Active Low | aus | an/aus | Invertiert die Ausgangspegel |
 | Erfolgs-Pulse | `1` | 0–5 | Muster nach ausgeführter Zuordnung |
@@ -32,6 +32,8 @@ Die Einrichtung legt den Reader an; die Optionen steuern das laufende Verhalten.
 ## Zweite und dritte LED
 
 LED 2 und LED 3 sind optional und hängen immer an Raspberry-Pi-GPIOs (direkt oder über die Bridge), auch wenn Buzzer und LED 1 die PN532-Pins nutzen.
+
+Die Bedeutung wird erst auf der zweiten Seite der Optionen abgefragt, und nur für LEDs mit einem Pin. Für eine neue LED ist `OK` vorausgewählt.
 
 | Bedeutung | Verhalten |
 |---|---|
