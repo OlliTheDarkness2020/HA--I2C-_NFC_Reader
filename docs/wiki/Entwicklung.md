@@ -38,7 +38,7 @@ Aktueller Stand: **107 Tests**. Ein vollständiger Home-Assistant-Start und echt
 |---|---|
 | `ci.yml` | Pytest und `compileall` auf Python 3.14, Hassfest und Marketplace-Validierung |
 
-Die Marketplace-Validierung nutzt die offizielle `hacs/action`. Sie kann keine privaten Repositories prüfen; der Job wird deshalb bei privaten Repositories übersprungen und läuft automatisch, sobald das Repository öffentlich ist.
+Die Marketplace-Validierung nutzt die offizielle `hacs/action`.
 
 ## Projektstruktur
 

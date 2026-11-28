@@ -22,9 +22,6 @@ Die Integration benötigt nur `smbus2==0.6.1`; Home Assistant installiert die Ab
 
 Seit Home Assistant 2026.11 ist der frühere HACS als **Marketplace** integriert. Custom-Repositories müssen öffentlich sein; für das Hinzufügen ist eine GitHub-Verbindung erforderlich.
 
-> [!IMPORTANT]
-> Ist das Repository privat, funktioniert nur die manuelle Installation.
-
 1. **Einstellungen → Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** wählen.
 3. `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` als GitHub-Link eintragen und **Hinzufügen** wählen.

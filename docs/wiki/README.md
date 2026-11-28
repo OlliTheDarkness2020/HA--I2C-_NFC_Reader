@@ -1,7 +1,7 @@
 # NFC Reader (I2C) – Wiki
 
 > [!NOTE]
-> GitHub Wikis sind für **private Repositories im Free-Plan** nicht verfügbar. Diese Seiten sind die vollständige, versionierte Wiki-Fassung im Repository. Bei GitHub Pro/Team oder einem öffentlichen Repository können sie in den Wiki-Tab übernommen werden.
+> Diese Seiten sind die vollständige, versionierte Wiki-Fassung im Repository. Bei aktiviertem GitHub-Wiki können sie in den Wiki-Tab übernommen werden.
 
 Willkommen beim **NFC Reader (I2C)**. Die Integration bindet einen PN532-NFC-Leser per I2C in Home Assistant ein. Sie liest UIDs und NDEF-Inhalte, löst Tag-Zuordnungen aus und bietet optionales Buzzer-/LED-Feedback.
 

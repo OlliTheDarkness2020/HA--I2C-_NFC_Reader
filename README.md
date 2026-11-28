@@ -210,9 +210,6 @@ Im Bridge-Betrieb wählt das Add-on den GPIO-Chip; die Option **Raspberry-Pi-GPI
 
 Seit Home Assistant 2026.11 ist der frühere HACS als **Marketplace** fest in Home Assistant integriert. Custom-Repositories müssen öffentlich sein; für das Hinzufügen ist eine GitHub-Verbindung erforderlich.
 
-> [!IMPORTANT]
-> Ist das Repository privat, funktioniert nur die manuelle Installation.
-
 1. **Einstellungen → Marketplace** öffnen.
 2. Oben rechts **Über Link hinzufügen** wählen.
 3. `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` als GitHub-Link eintragen und **Hinzufügen** wählen.
@@ -555,7 +552,7 @@ python -m compileall -q custom_components
 
 Getestet mit Python 3.15; die Integration selbst setzt die von Home Assistant 2026.11 bereitgestellte Python-Version voraus. Ein vollständiger Home-Assistant-Start und echte Hardwaretests sind nur auf dem Raspberry Pi möglich.
 
-Die CI führt bei jedem Push und Pull Request Tests und Hassfest aus; die Marketplace-Validierung läuft automatisch, sobald das Repository öffentlich ist.
+Die CI führt bei jedem Push und Pull Request Tests und Hassfest aus; die Marketplace-Validierung nutzt die offizielle `hacs/action`.
 
 Die Projektstruktur steht am Ende dieser Datei.
 
@@ -744,9 +741,6 @@ In bridge mode, the add-on selects the GPIO chip; the **Raspberry Pi GPIO chip**
 #### Marketplace (recommended)
 
 As of Home Assistant 2026.11, the former HACS is built into Home Assistant as the **Marketplace**. Custom repositories must be public and require a GitHub connection.
-
-> [!IMPORTANT]
-> If the repository is private, only the manual installation works.
 
 1. Go to **Settings → Marketplace**.
 2. In the upper-right corner, select **Add from link**.
@@ -1065,7 +1059,7 @@ python -m compileall -q custom_components
 
 Tested with Python 3.15; the integration itself runs on the Python version shipped with Home Assistant 2026.11. A full Home Assistant startup and real hardware tests require the Raspberry Pi.
 
-CI runs the tests and Hassfest on every push and pull request; Marketplace validation runs automatically once the repository is public.
+CI runs the tests and Hassfest on every push and pull request; Marketplace validation uses the official `hacs/action`.
 
 The project structure is listed at the end of this file.
 
