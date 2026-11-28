@@ -3,6 +3,7 @@
   "name": "NFC Reader (I2C)",
   "after_dependencies": ["hassio"],
   "codeowners": ["@OlliTheDarkness2020"],
+  "categories": ["diy_makers.boards_hardware"],
   "config_flow": true,
   "documentation": "https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader",
   "integration_type": "device",
