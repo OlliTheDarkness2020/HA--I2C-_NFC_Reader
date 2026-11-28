@@ -71,7 +71,7 @@ Die Integration unterstützt **direktes I2C** (Supervised/Container) und die **H
 - **NDEF-Lesen** für NFC Forum Type 2 (NTAG, Mifare Ultralight): Text-, URI- und MIME-Text-Records.
 - **Debug-Modus** – Chip- und NDEF-Daten anzeigen, ohne Zuordnungen, Events oder Feedback auszuführen.
 - **Entitäten** für letzten Tag, Verbindung und Scan-Events.
-- **Optionales Feedback** über PN532-GPIO oder Raspberry-Pi-GPIO.
+- **Optionales Feedback** über PN532-GPIO oder Raspberry-Pi-GPIO, mit bis zu drei LEDs und frei wählbarer Bedeutung (OK, Unbekannter Tag, Fehler, Störung).
 - **Live-Optionen** ohne Neustart oder Reload.
 - **Diagnose-Download** für die Fehlersuche.
 
@@ -664,7 +664,7 @@ The integration supports **direct I2C** (Supervised/container) and the **HAOS ap
 - **NDEF reading** for NFC Forum Type 2 (NTAG, Mifare Ultralight): text, URI, and MIME text records.
 - **Debug mode** – show chip and NDEF data without running mappings, events, or feedback.
 - **Entities** for the last tag, connectivity, and scan events.
-- **Optional feedback** through PN532 GPIO or Raspberry Pi GPIO.
+- **Optional feedback** through PN532 GPIO or Raspberry Pi GPIO, with up to three LEDs and selectable meanings (OK, unknown tag, error, fault).
 - **Live options** without a restart or reload.
 - **Diagnostics download** for troubleshooting.
 
