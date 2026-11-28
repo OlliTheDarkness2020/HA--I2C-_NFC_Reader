@@ -76,8 +76,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: NfcReaderI2cConfigEntry
     return unload_ok
 
 
-@callback
-def _async_update_listener(hass: HomeAssistant, entry: NfcReaderI2cConfigEntry) -> None:
+async def _async_update_listener(
+    hass: HomeAssistant,
+    entry: NfcReaderI2cConfigEntry,
+) -> None:
     """Apply changed options without a reload."""
 
     entry.runtime_data.manager.async_apply_options(entry.options)
