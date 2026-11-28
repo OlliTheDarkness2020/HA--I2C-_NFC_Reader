@@ -49,9 +49,7 @@ def response_chunks(command: int, data: bytes) -> list[bytes]:
     checksum_data = bytes([TFI_PN532]) + payload
     body = payload + bytes([(-sum(checksum_data)) & 0xFF, 0x00])
     return [
-        b"\x01",
         b"\x01" + ACK,
-        b"\x01",
         b"\x01" + header,
         b"\x01" + body,
     ]
@@ -75,8 +73,17 @@ def test_get_firmware_version() -> None:
     assert transport.writes == [Pn532I2C.encode_frame(0x02)]
 
 
-def test_data_read_rejects_missing_ready_byte() -> None:
-    transport = FakeTransport([b"\x01", b"\x00" + ACK])
+def test_data_read_retries_busy_ready_byte() -> None:
+    transport = FakeTransport(
+        [b"\x00" + ACK, *response_chunks(0x02, b"\x32\x01\x06\x07")]
+    )
+    driver = Pn532I2C(transport)
+
+    assert driver.get_firmware_version() == (0x32, 0x01, 0x06, 0x07)
+
+
+def test_data_read_rejects_invalid_ready_byte() -> None:
+    transport = FakeTransport([b"\x02" + ACK])
 
     with pytest.raises(Pn532FrameError, match="ready byte"):
         Pn532I2C(transport).get_firmware_version()
@@ -171,7 +178,7 @@ def test_write_gpio() -> None:
 
 
 def test_missing_ack() -> None:
-    transport = FakeTransport([b"\x01", b"\x01" + b"BADBAD"])
+    transport = FakeTransport([b"\x01" + b"BADBAD"])
     driver = Pn532I2C(transport)
 
     with pytest.raises(Pn532FrameError, match="preamble|ACK"):
@@ -184,9 +191,7 @@ def test_bad_length_checksum() -> None:
     body = payload + bytes(
         [(-sum(bytes([TFI_PN532]) + payload)) & 0xFF, 0x00]
     )
-    transport = FakeTransport(
-        [b"\x01", b"\x01" + ACK, b"\x01", b"\x01" + header, b"\x01" + body]
-    )
+    transport = FakeTransport([b"\x01" + ACK, b"\x01" + header, b"\x01" + body])
 
     with pytest.raises(Pn532FrameError, match="length checksum"):
         Pn532I2C(transport).get_firmware_version()
@@ -196,9 +201,7 @@ def test_bad_data_checksum() -> None:
     payload = b"\x03\x32\x01\x06\x07"
     header = PREAMBLE + bytes([1 + len(payload), (-(1 + len(payload))) & 0xFF, TFI_PN532])
     body = payload + b"\x00\x00"
-    transport = FakeTransport(
-        [b"\x01", b"\x01" + ACK, b"\x01", b"\x01" + header, b"\x01" + body]
-    )
+    transport = FakeTransport([b"\x01" + ACK, b"\x01" + header, b"\x01" + body])
 
     with pytest.raises(Pn532FrameError, match="data checksum"):
         Pn532I2C(transport).get_firmware_version()

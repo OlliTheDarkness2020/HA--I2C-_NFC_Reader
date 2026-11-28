@@ -204,8 +204,8 @@ class Pn532I2C:
     def _read_frame(self, timeout: float) -> bytes:
         """Read one PN532 frame, including the special ACK frame."""
 
-        self._wait_ready(timeout)
-        header = self._read_exact(6)
+        deadline = time.monotonic() + timeout
+        header = self._read_exact(6, deadline)
         if header == ACK:
             return header
 
@@ -218,7 +218,7 @@ class Pn532I2C:
         if header[5] not in (TFI_HOST, TFI_PN532):
             raise Pn532FrameError("invalid PN532 frame identifier")
 
-        body = self._read_exact(length + 1)
+        body = self._read_exact(length + 1, deadline)
         frame = header + body
         if frame[-1] != 0x00:
             raise Pn532FrameError("missing PN532 postamble")
@@ -226,33 +226,27 @@ class Pn532I2C:
             raise Pn532FrameError("invalid PN532 data checksum")
         return frame
 
-    def _wait_ready(self, timeout: float) -> None:
-        """Wait until the PN532 reports that a frame is available."""
-
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            try:
-                status = self._transport.read(1)
-            except OSError:
-                status = b"\x00"
-            if status and status[0] == 0x01:
-                return
-            time.sleep(0.01)
-        raise Pn532TimeoutError("PN532 did not become ready")
-
-    def _read_exact(self, length: int) -> bytes:
-        """Read length data bytes, discarding the PN532 ready byte."""
+    def _read_exact(self, length: int, deadline: float) -> bytes:
+        """Read payload bytes and retry while the PN532 reports busy."""
 
         # Every PN532 I2C read transaction starts with a ready/status byte,
-        # followed by the payload. Reading only length bytes would shift the
-        # frame by one byte and make the preamble invalid.
-        data = self._transport.read(length + 1)
-        if len(data) != length + 1:
-            raise Pn532FrameError(
-                f"short read: expected {length + 1}, got {len(data)}"
-            )
-        if data[0] != 0x01:
-            raise Pn532FrameError(
-                f"unexpected PN532 ready byte 0x{data[0]:02X}"
-            )
-        return data[1:]
+        # followed by the payload. A status of 0x00 means "not ready yet";
+        # reading only length bytes would shift the frame by one byte.
+        while True:
+            try:
+                data = self._transport.read(length + 1)
+            except OSError:
+                data = b""
+            if len(data) == length + 1:
+                status = data[0]
+                if status == 0x01:
+                    return data[1:]
+                if status != 0x00:
+                    raise Pn532FrameError(
+                        f"unexpected PN532 ready byte 0x{status:02X}"
+                    )
+            if time.monotonic() >= deadline:
+                raise Pn532TimeoutError(
+                    f"PN532 did not become ready for a {length}-byte read"
+                )
+            time.sleep(0.01)

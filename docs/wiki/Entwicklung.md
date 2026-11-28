@@ -30,7 +30,7 @@ python -m compileall -q custom_components
 
 Die Tests importieren die Integrationsmodule über einen Paket-Stub, damit `__init__.py` nicht Home Assistant benötigt. Getestet mit Python 3.15; die Integration selbst läuft auf der von Home Assistant 2026.11 bereitgestellten Python-Version.
 
-Aktueller Stand: **108 Tests**. Ein vollständiger Home-Assistant-Start und echte Hardwaretests benötigen einen Raspberry Pi.
+Aktueller Stand: **109 Tests**. Ein vollständiger Home-Assistant-Start und echte Hardwaretests benötigen einen Raspberry Pi.
 
 ## GitHub Actions
 
