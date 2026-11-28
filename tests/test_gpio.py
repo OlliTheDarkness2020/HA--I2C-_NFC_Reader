@@ -11,6 +11,9 @@ import pytest
 import custom_components.nfc_reader_i2c.gpio as gpio_module
 from custom_components.nfc_reader_i2c.gpio import (
     REQUEST_FD_OFFSET,
+    REQUEST_LABEL_OFFSET,
+    REQUEST_LINES_OFFSET,
+    REQUEST_SIZE,
     GpioError,
     LinuxGpioOutput,
     pack_line_request,
@@ -21,15 +24,27 @@ from custom_components.nfc_reader_i2c.gpio import (
 def test_pack_line_request() -> None:
     request = pack_line_request((17, 27), active_low=False)
 
-    assert len(request) == 364
+    assert len(request) == REQUEST_SIZE == 364
     offsets = struct.unpack_from("64I", request, 0)
     assert offsets[:2] == (17, 27)
     assert offsets[2] == 0
-    assert struct.unpack_from("I", request, 256)[0] == 1
+    assert struct.unpack_from("I", request, 256)[0] == 0x02
     defaults = struct.unpack_from("64B", request, 260)
     assert defaults[:2] == (0, 0)
-    assert struct.unpack_from("I", request, 324)[0] == 2
+    label = struct.unpack_from("32s", request, REQUEST_LABEL_OFFSET)[0]
+    assert label.rstrip(b"\0") == b"nfc_reader_i2c"
+    assert struct.unpack_from("I", request, REQUEST_LINES_OFFSET)[0] == 2
     assert struct.unpack_from("i", request, REQUEST_FD_OFFSET)[0] == -1
+
+
+def test_gpio_abi_constants() -> None:
+    assert gpio_module.GPIO_GET_LINEHANDLE_IOCTL == 0xC16CB403
+    assert gpio_module.GPIOHANDLE_SET_LINE_VALUES_IOCTL == 0xC040B409
+    assert gpio_module.GPIOHANDLE_REQUEST_OUTPUT == 0x02
+    assert REQUEST_SIZE == 364
+    assert REQUEST_LABEL_OFFSET == 324
+    assert REQUEST_LINES_OFFSET == 356
+    assert REQUEST_FD_OFFSET == 360
 
 
 def test_pack_line_request_active_low() -> None:

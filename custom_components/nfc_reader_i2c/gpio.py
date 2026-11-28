@@ -15,10 +15,13 @@ from contextlib import suppress
 
 # linux/gpio.h: GPIO_GET_LINEHANDLE_IOCTL and GPIOHANDLE_SET_LINE_VALUES_IOCTL
 # for the 364-byte gpiohandle_request and 64-byte gpiohandle_data structures.
+# In gpiohandle_request, consumer_label starts at 324 and lines at 356.
 GPIO_GET_LINEHANDLE_IOCTL = 0xC16CB403
-GPIOHANDLE_SET_LINE_VALUES_IOCTL = 0x4040B408
-GPIOHANDLE_REQUEST_OUTPUT = 0x01
+GPIOHANDLE_SET_LINE_VALUES_IOCTL = 0xC040B409
+GPIOHANDLE_REQUEST_OUTPUT = 0x02
 GPIOHANDLE_MAX_LINES = 64
+REQUEST_LABEL_OFFSET = 324
+REQUEST_LINES_OFFSET = 356
 REQUEST_FD_OFFSET = 360
 REQUEST_SIZE = 364
 VALUES_SIZE = 64
@@ -48,8 +51,8 @@ def pack_line_request(pins: tuple[int, ...], active_low: bool) -> bytes:
     # buzzer or LED. With active-low wiring, inactive means HIGH.
     inactive = 1 if active_low else 0
     struct.pack_into("64B", request, 260, *([inactive] * GPIOHANDLE_MAX_LINES))
-    struct.pack_into("I", request, 324, len(pins))
-    struct.pack_into("32s", request, 328, _REQUEST_LABEL)
+    struct.pack_into("32s", request, REQUEST_LABEL_OFFSET, _REQUEST_LABEL)
+    struct.pack_into("I", request, REQUEST_LINES_OFFSET, len(pins))
     struct.pack_into("i", request, REQUEST_FD_OFFSET, -1)
     return bytes(request)
 
