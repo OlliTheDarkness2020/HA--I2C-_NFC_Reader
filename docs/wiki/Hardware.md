@@ -1,5 +1,30 @@
 # Hardware
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader/main/assets/pn532-nfc-rfid-v3-modul.jpg" alt="PN532 NFC RFID Modul V3" width="480">
+</p>
+
+*PN532 NFC RFID Modul V3*
+
+## Technische Daten
+
+| Eigenschaft | Wert |
+|---|---|
+| Chip | NXP PN532 (80C51-Kern) |
+| Frequenz | 13,56 MHz |
+| Schnittstellen | I2C, SPI, HSU (umschaltbar) |
+| I2C-Adresse | `0x24` (7 Bit) |
+| Versorgungsspannung | 3,3–5 V DC |
+| Logikpegel | 3,3 V; Board mit Level-Shifter, Modulvariante prüfen |
+| Antenne | integrierte PCB-Antenne |
+| Reichweite | ca. 5–7 cm (tag- und antennenabhängig) |
+| Unterstützte Standards | ISO/IEC 14443 A/B, FeliCa, NFCIP-1 |
+| Abmessungen (L × B × H) | ca. **42,7 × 40,4 × 4,0 mm** (Platine ohne Stiftleisten) |
+| Bauhöhe mit Stiftleisten | bestückungsabhängig, größer als 4 mm |
+| Besonderheiten | zwei Montagebohrungen, Modusschalter |
+
+Die Abmessungen stammen aus dem [Elechouse PN532 V3 User Guide](https://www.elechouse.com/elechouse/images/product/PN532_module_V3/PN532_%20Manual_V3.pdf).
+
 ## PN532 auf I2C stellen
 
 Bei den üblichen roten/gelben Modul-Boards:
