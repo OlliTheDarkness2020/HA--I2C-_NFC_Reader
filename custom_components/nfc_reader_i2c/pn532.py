@@ -241,9 +241,18 @@ class Pn532I2C:
         raise Pn532TimeoutError("PN532 did not become ready")
 
     def _read_exact(self, length: int) -> bytes:
-        """Read exactly length bytes."""
+        """Read length data bytes, discarding the PN532 ready byte."""
 
-        data = self._transport.read(length)
-        if len(data) != length:
-            raise Pn532FrameError(f"short read: expected {length}, got {len(data)}")
-        return data
+        # Every PN532 I2C read transaction starts with a ready/status byte,
+        # followed by the payload. Reading only length bytes would shift the
+        # frame by one byte and make the preamble invalid.
+        data = self._transport.read(length + 1)
+        if len(data) != length + 1:
+            raise Pn532FrameError(
+                f"short read: expected {length + 1}, got {len(data)}"
+            )
+        if data[0] != 0x01:
+            raise Pn532FrameError(
+                f"unexpected PN532 ready byte 0x{data[0]:02X}"
+            )
+        return data[1:]
