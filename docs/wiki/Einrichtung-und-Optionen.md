@@ -61,7 +61,7 @@ Solange derselbe Tag auf dem Leser bleibt, wird er nicht erneut ausgelöst. Erst
 | `PN532` | `P32`/`P34` | PN532-GPIOs; P32 ggf. REQ/Wakeup |
 | `Raspberry Pi` | `GPIO4`–`GPIO27` | Zugriff auf `/dev/gpiochipN` |
 
-Im Bridge-Modus wählt das Add-on den GPIO-Chip; die Option **Pi-GPIO-Chip** wird dort ignoriert. Die Integration sendet logische Pegel.
+Im Bridge-Modus wählt die Bridge-App den GPIO-Chip; die Option **Pi-GPIO-Chip** wird dort ignoriert. Die Integration sendet logische Pegel.
 
 Muster:
 
@@ -77,9 +77,9 @@ Der Button **Signal testen** und der Dienst `nfc_reader_i2c.beep` verwenden das 
 
 | Einstellung | Direct I2C | Bridge |
 |---|---|---|
-| Bus/Adresse | in der Integration | im Add-on |
-| Pi-GPIO-Chip | in der Integration | im Add-on |
-| Feedback-Pins | in der Integration | in der Integration, Ausführung im Add-on |
+| Bus/Adresse | in der Integration | in der Bridge-App |
+| Pi-GPIO-Chip | in der Integration | in der Bridge-App |
+| Feedback-Pins | in der Integration | in der Integration, Ausführung in der Bridge-App |
 
 ## Nächste Schritte
 

@@ -150,7 +150,7 @@ CONNECTION_SELECTOR = SelectSelector(
             ),
             SelectOptionDict(
                 value=CONNECTION_BRIDGE,
-                label="HAOS add-on bridge",
+                label="HAOS app bridge",
             ),
         ]
     )
@@ -266,7 +266,7 @@ class NfcReaderI2cConfigFlow(ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
-        """Choose between direct I2C and the HAOS bridge add-on."""
+        """Choose between direct I2C and the HAOS bridge app."""
 
         if user_input is not None:
             connection = str(
@@ -323,7 +323,7 @@ class NfcReaderI2cConfigFlow(ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
-        """Set up the HAOS bridge add-on by URL."""
+        """Set up the HAOS bridge app by URL."""
 
         errors: dict[str, str] = {}
 
@@ -360,7 +360,7 @@ class NfcReaderI2cConfigFlow(ConfigFlow, domain=DOMAIN):
         self,
         discovery_info: HassioServiceInfo,
     ) -> ConfigFlowResult:
-        """Handle discovery from the bridge add-on."""
+        """Handle discovery from the bridge app."""
 
         try:
             host = str(discovery_info.config["host"]).strip()

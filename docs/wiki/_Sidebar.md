@@ -9,7 +9,7 @@
 - [NDEF](NDEF.md)
 - [Fehlerbehebung](Fehlerbehebung.md)
 - [Diagnose](Diagnose.md)
-- [Add-on-Bridge](Add-on-Bridge.md)
+- [Bridge-App](Add-on-Bridge.md)
 - [Entwicklung](Entwicklung.md)
 
 ---

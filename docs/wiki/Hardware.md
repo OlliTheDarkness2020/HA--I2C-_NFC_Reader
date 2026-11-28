@@ -106,7 +106,7 @@ Keine Ausgabe und Exit-Code 0 bedeuten Zugriff. Bei `Permission denied` das Ger�
 
 - BCM-Pins `GPIO4`–`GPIO27` verwenden.
 - Im Direct-Modus muss `/dev/gpiochip0` (Pi 4) bzw. ggf. `gpiochip4` (Pi 5) sichtbar sein.
-- Im Bridge-Modus wählt das Add-on den Chip; die Integration sendet nur logische Pegel.
+- Im Bridge-Modus wählt die Bridge-App den Chip; die Integration sendet nur logische Pegel.
 - Bei Active-Low-Hardware die Option **Active Low** aktivieren.
 
 | Signal | PN532 | Raspberry Pi (BCM) |
@@ -119,7 +119,7 @@ Keine Ausgabe und Exit-Code 0 bedeuten Zugriff. Bei `Permission denied` das Ger�
 
 ## Raspberry Pi 5
 
-Das GPIO-Character-Device heißt häufig `/dev/gpiochip4` statt `/dev/gpiochip0`. Die Auswahl muss zum vorhandenen Gerät passen. Im Bridge-Modus wird der Chip im Add-on gewählt.
+Das GPIO-Character-Device heißt häufig `/dev/gpiochip4` statt `/dev/gpiochip0`. Die Auswahl muss zum vorhandenen Gerät passen. Im Bridge-Modus wird der Chip in der Bridge-App gewählt.
 
 ## Nächste Schritte
 

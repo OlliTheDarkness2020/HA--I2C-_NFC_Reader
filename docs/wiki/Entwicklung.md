@@ -9,7 +9,7 @@ Die Integration ist so aufgebaut, dass Protokoll-, NDEF-, Tag-, Präsenz-, Feedb
 | `reader.py` | Polling, NDEF, Dispatch, Feedback |
 | `pn532.py` | PN532-I2C-Protokoll |
 | `transport.py` | `smbus2`-Transport |
-| `bridge.py` | HTTP-Client für das Add-on |
+| `bridge.py` | HTTP-Client für die Bridge-App |
 | `ndef.py` | NDEF-/Type-2-Parser |
 | `tag.py` | UID-Normalisierung und Tag-Modell |
 | `presence.py` | Präsenz und Entprellung |
@@ -62,7 +62,7 @@ custom_components/nfc_reader_i2c/
   event.py             Scan-Event
   button.py            Signal testen
   diagnostics.py       Diagnose
-nfc_reader_i2c_bridge/   HAOS-Add-on
+nfc_reader_i2c_bridge/   HAOS-Bridge-App
 tests/                 Unit-Tests ohne Home Assistant
 docs/wiki/             Diese Wiki-Seiten
 ```
@@ -72,11 +72,11 @@ docs/wiki/             Diese Wiki-Seiten
 1. Code und Tests anpassen.
 2. `python -m pytest tests -q` lokal ausführen.
 3. README/Wiki bei sichtbaren Änderungen aktualisieren.
-4. Version in `manifest.json` und ggf. Add-on `config.yaml` erhöhen.
+4. Version in `manifest.json` und ggf. `config.yaml` der Bridge-App erhöhen.
 5. Prüfen, ob Hassfest und Marketplace-Validierung grün sind.
 
 ## Nächste Schritte
 
 - [Home](Home.md)
 - [Diagnose](Diagnose.md)
-- [Add-on-Bridge](Add-on-Bridge.md)
+- [Bridge-App](Add-on-Bridge.md)

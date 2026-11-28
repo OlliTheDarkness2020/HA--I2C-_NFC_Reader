@@ -3,12 +3,12 @@
     "step": {
       "user": {
         "title": "Set up the NFC Reader (I2C)",
-        "description": "Choose how the integration reaches the PN532. Use a direct I2C connection when Home Assistant runs on the same Raspberry Pi, or the HAOS add-on bridge when the reader is attached to Home Assistant OS.",
+        "description": "Choose how the integration reaches the PN532. Use a direct I2C connection when Home Assistant runs on the same Raspberry Pi, or the HAOS app bridge when the reader is attached to Home Assistant OS.",
         "data": {
           "connection": "Connection type"
         },
         "data_description": {
-          "connection": "Direct I2C opens /dev/i2c-* in the Home Assistant container. The HAOS add-on bridge forwards I2C and GPIO requests to the add-on over the internal Supervisor network."
+          "connection": "Direct I2C opens /dev/i2c-* in the Home Assistant container. The HAOS app bridge forwards I2C and GPIO requests to the bridge app over the internal Supervisor network."
         }
       },
       "direct": {
@@ -24,25 +24,25 @@
         }
       },
       "bridge": {
-        "title": "HAOS add-on bridge",
-        "description": "Enter the add-on URL. With host networking disabled, use the hostname shown on the add-on page, for example http://nfc-reader-i2c-bridge:8765.",
+        "title": "HAOS app bridge",
+        "description": "Enter the app URL. With host networking disabled, use the hostname shown on the app page, for example http://nfc-reader-i2c-bridge:8765.",
         "data": {
           "bridge_url": "Bridge URL"
         },
         "data_description": {
-          "bridge_url": "HTTP address of the NFC bridge add-on. The add-on discovers itself automatically when possible; a manual URL is only needed for a custom hostname or port."
+          "bridge_url": "HTTP address of the NFC bridge app. The app discovers itself automatically when possible; a manual URL is only needed for a custom hostname or port."
         }
       },
       "hassio_confirm": {
         "title": "Discovered NFC bridge",
-        "description": "The NFC bridge add-on was discovered at {url}. Confirm to test the connection and add the reader."
+        "description": "The NFC bridge app was discovered at {url}. Confirm to test the connection and add the reader."
       }
     },
     "error": {
       "bus_not_found": "The I2C bus was not found. Make sure I2C is enabled and the device is visible in the Home Assistant container.",
       "permission_denied": "Permission denied while opening the I2C device. The Home Assistant container needs access to /dev/i2c-*.",
       "cannot_connect": "The PN532 did not respond. Check wiring, power and the I2C address.",
-      "bridge_cannot_connect": "The bridge did not respond or could not reach the PN532. Check that the add-on is running and that its I2C device and address are correct.",
+      "bridge_cannot_connect": "The bridge did not respond or could not reach the PN532. Check that the app is running and that its I2C device and address are correct.",
       "invalid_bridge_url": "Enter a valid http:// or https:// URL without a path, for example http://nfc-reader-i2c-bridge:8765."
     },
     "abort": {

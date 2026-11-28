@@ -41,13 +41,13 @@ Nach drei Fehlversuchen meldet der Binärsensor **offline**. Die Integration ver
 
   Erwartet: `0x01 0x00 0x00 0xff 0x00 0xff 0x00`. Bei `0x00 ...` oder einem I2C-Fehler liegt es nicht an der Frame-Auswertung.
 - `dmesg | grep -i i2c` auf `clock stretch timeout`, `NAK` oder `error` prüfen.
-- Bei der Bridge Add-on-Protokoll und `/health` prüfen.
+- Bei der Bridge das Protokoll der Bridge-App und `/health` prüfen.
 
 ## Bridge wird nicht gefunden
 
-- Add-on starten; die automatische Erkennung wird beim Start erneut gesendet.
-- Alternativ in der Integration **HAOS-Add-on-Bridge** wählen und die URL manuell eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
-- Prüfen, ob das Add-on läuft und `/dev/i2c-1` im Geräte-Dropdown ausgewählt ist.
+- Bridge-App starten; die automatische Erkennung wird beim Start erneut gesendet.
+- Alternativ in der Integration **HAOS-App-Bridge** wählen und die URL manuell eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
+- Prüfen, ob die Bridge-App läuft und `/dev/i2c-1` im Geräte-Dropdown ausgewählt ist.
 - Kein LAN-Port: Die Bridge ist nur im Supervisor-Netz erreichbar.
 
 ## PN532 antwortet nicht
@@ -100,7 +100,7 @@ Die Aktion ist möglicherweise sowohl in der Tag-Zuordnung als auch in einer Aut
 
 - **Einstellungen → System → Protokolle** nach `nfc_reader_i2c` durchsuchen.
 - Bei I2C-Problemen zuerst den Bus testen, dann die Integration.
-- Bei Bridge-Problemen die Add-on-Protokolle prüfen.
+- Bei Bridge-Problemen die Protokolle der Bridge-App prüfen.
 
 ## Diagnose
 
@@ -110,4 +110,4 @@ Die [Diagnose](Diagnose.md) enthält Optionen, Firmware, Verbindungsstatus, letz
 
 - [Diagnose](Diagnose.md)
 - [Hardware](Hardware.md)
-- [Add-on-Bridge](Add-on-Bridge.md)
+- [Bridge-App](Add-on-Bridge.md)

@@ -3,12 +3,12 @@
     "step": {
       "user": {
         "title": "NFC Reader (I2C) einrichten",
-        "description": "Wähle, wie die Integration den PN532 erreicht. Nutze eine direkte I2C-Verbindung, wenn Home Assistant auf demselben Raspberry Pi läuft, oder die HAOS-Add-on-Bridge, wenn der Leser an Home Assistant OS angeschlossen ist.",
+        "description": "Wähle, wie die Integration den PN532 erreicht. Nutze eine direkte I2C-Verbindung, wenn Home Assistant auf demselben Raspberry Pi läuft, oder die HAOS-App-Bridge, wenn der Leser an Home Assistant OS angeschlossen ist.",
         "data": {
           "connection": "Verbindungsart"
         },
         "data_description": {
-          "connection": "Direktes I2C öffnet /dev/i2c-* im Home-Assistant-Container. Die HAOS-Add-on-Bridge leitet I2C- und GPIO-Anfragen über das interne Supervisor-Netzwerk an das Add-on weiter."
+          "connection": "Direktes I2C öffnet /dev/i2c-* im Home-Assistant-Container. Die HAOS-App-Bridge leitet I2C- und GPIO-Anfragen über das interne Supervisor-Netzwerk an die Bridge-App weiter."
         }
       },
       "direct": {
@@ -24,13 +24,13 @@
         }
       },
       "bridge": {
-        "title": "HAOS-Add-on-Bridge",
-        "description": "Gib die URL des Add-ons ein. Ohne Host-Netzwerk nutzt du den Hostnamen von der Add-on-Seite, zum Beispiel http://nfc-reader-i2c-bridge:8765.",
+        "title": "HAOS-App-Bridge",
+        "description": "Gib die URL der Bridge-App ein. Ohne Host-Netzwerk nutzt du den Hostnamen von der App-Seite, zum Beispiel http://nfc-reader-i2c-bridge:8765.",
         "data": {
           "bridge_url": "Bridge-URL"
         },
         "data_description": {
-          "bridge_url": "HTTP-Adresse des NFC-Bridge-Add-ons. Das Add-on meldet sich normalerweise selbst; eine manuelle URL ist nur bei eigenem Hostnamen oder Port nötig."
+          "bridge_url": "HTTP-Adresse der NFC-Bridge-App. Die App meldet sich normalerweise selbst; eine manuelle URL ist nur bei eigenem Hostnamen oder Port nötig."
         }
       },
       "hassio_confirm": {
@@ -42,7 +42,7 @@
       "bus_not_found": "Der I2C-Bus wurde nicht gefunden. Prüfe, ob I2C aktiviert und das Gerät im Home-Assistant-Container sichtbar ist.",
       "permission_denied": "Keine Berechtigung für das I2C-Gerät. Der Home-Assistant-Container benötigt Zugriff auf /dev/i2c-*.",
       "cannot_connect": "Der PN532 antwortet nicht. Prüfe Verkabelung, Stromversorgung und die I2C-Adresse.",
-      "bridge_cannot_connect": "Die Bridge antwortet nicht oder erreicht den PN532 nicht. Prüfe, ob das Add-on läuft und I2C-Gerät sowie Adresse stimmen.",
+      "bridge_cannot_connect": "Die Bridge antwortet nicht oder erreicht den PN532 nicht. Prüfe, ob die App läuft und I2C-Gerät sowie Adresse stimmen.",
       "invalid_bridge_url": "Gib eine gültige http://- oder https://-URL ohne Pfad ein, zum Beispiel http://nfc-reader-i2c-bridge:8765."
     },
     "abort": {

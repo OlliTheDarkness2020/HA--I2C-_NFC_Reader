@@ -1,10 +1,10 @@
-# Add-on-Bridge
+# Bridge-App (HAOS)
 
-Das Add-on **NFC Reader (I2C) Bridge** gibt dem Core-Container unter Home Assistant OS Zugriff auf I2C und Raspberry Pi GPIO. Die Integration spricht weiterhin das PN532-Protokoll; das Add-on führt nur die Transaktionen aus.
+Die Bridge-App **NFC Reader (I2C) Bridge** gibt dem Core-Container unter Home Assistant OS Zugriff auf I2C und Raspberry Pi GPIO. Die Integration spricht weiterhin das PN532-Protokoll; die Bridge-App führt nur die Transaktionen aus.
 
 ## Warum?
 
-Unter Home Assistant OS sieht der Core-Container `/dev/i2c-1` normalerweise nicht. Das Add-on läuft mit den nötigen Geräten und stellt eine lokale HTTP-API im Supervisor-Netzwerk bereit. Es veröffentlicht **keinen Port ins LAN**.
+Unter Home Assistant OS sieht der Core-Container `/dev/i2c-1` normalerweise nicht. Die Bridge-App läuft mit den nötigen Geräten und stellt eine lokale HTTP-API im Supervisor-Netzwerk bereit. Sie veröffentlicht **keinen Port ins LAN**.
 
 ## Voraussetzungen
 
@@ -15,14 +15,14 @@ Unter Home Assistant OS sieht der Core-Container `/dev/i2c-1` normalerweise nich
 
 ## Installation
 
-1. **Einstellungen → Add-ons → Add-on Store**.
+1. **Einstellungen → Apps → App installieren**.
 2. Drei-Punkte-Menü → **Repositories** → `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader`.
 3. **NFC Reader (I2C) Bridge** installieren.
+4. Unter **Konfiguration** Geräte und Adresse auswählen.
+5. Bridge-App starten.
 
 > [!WARNING]
-> Ab Add-on **0.2.0** lautet der interne Slug `nfc_reader_i2c_bridge`, der Hostname `nfc-reader-i2c-bridge`. Das bisherige Add-on wird nicht automatisch ersetzt. Altes Add-on entfernen, neues installieren und die Optionen erneut setzen.
-4. Unter **Konfiguration** Geräte und Adresse auswählen.
-5. Add-on starten.
+> Ab Bridge-App **0.2.0** lauten der interne Slug `nfc_reader_i2c_bridge` und der Hostname `nfc-reader-i2c-bridge`. Die bisherige Bridge-App wird nicht automatisch ersetzt. Alte Bridge-App entfernen, neue installieren und die Optionen erneut setzen.
 
 ## Konfiguration
 
@@ -32,11 +32,11 @@ Unter Home Assistant OS sieht der Core-Container `/dev/i2c-1` normalerweise nich
 | `address` | `36` | PN532-Adresse (0x24) |
 | `gpio_device` | `/dev/gpiochip0` | GPIO-Character-Device |
 
-Auf dem Raspberry Pi 5 heißt das GPIO-Gerät häufig `/dev/gpiochip4`. Die Auswahl muss zum vorhandenen Gerät passen. Das Add-on öffnet es erst beim ersten GPIO-Feedback.
+Auf dem Raspberry Pi 5 heißt das GPIO-Gerät häufig `/dev/gpiochip4`. Die Auswahl muss zum vorhandenen Gerät passen. Die Bridge-App öffnet es erst beim ersten GPIO-Feedback.
 
 ## Integration verbinden
 
-Normalerweise erkennt Home Assistant das Add-on automatisch und zeigt einen Bestätigungsdialog. Alternativ in der Integration **HAOS-Add-on-Bridge** wählen und die URL eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
+Normalerweise erkennt Home Assistant die Bridge-App automatisch und zeigt einen Bestätigungsdialog. Alternativ in der Integration **HAOS-App-Bridge** wählen und die URL eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
 
 ## API
 
@@ -62,17 +62,17 @@ Die Supervisor-API wird nur für die automatische Erkennung benötigt (`hassio_a
 
 | Problem | Prüfung |
 |---|---|
-| Add-on startet nicht | I2C-/GPIO-Gerät im Dropdown, `dtparam=i2c_arm=on`, `i2c-dev` |
-| Integration findet Bridge nicht | Add-on neu starten; URL manuell eintragen |
+| Bridge-App startet nicht | I2C-/GPIO-Gerät im Dropdown, `dtparam=i2c_arm=on`, `i2c-dev` |
+| Integration findet Bridge nicht | Bridge-App neu starten; URL manuell eintragen |
 | PN532 antwortet nicht | Adresse `36`, Verkabelung, DIP-Schalter |
-| GPIO-Feedback fehlt | GPIO-Chip (Pi 5 oft 4), BCM-Pins, Add-on-Logs |
+| GPIO-Feedback fehlt | GPIO-Chip (Pi 5 oft 4), BCM-Pins, Logs der Bridge-App |
 
 ## Versionen
 
 | Komponente | Version |
 |---|---|
-| Integration | 0.4.4 |
-| Add-on | 0.2.0 |
+| Integration | 0.4.5 |
+| Bridge-App | 0.2.0 |
 
 ## Nächste Schritte
 
