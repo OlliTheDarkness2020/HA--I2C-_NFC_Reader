@@ -44,7 +44,7 @@ Die Marketplace-Validierung nutzt die offizielle `hacs/action`. Sie kann keine p
 
 ```text
 .github/workflows/     CI
-custom_components/homeassy_nfc/
+custom_components/nfc_reader_i2c/
   __init__.py          Setup, Services, Runtime Data
   config_flow.py       Setup, Optionen, Mapping-Subentries
   reader.py            Polling, NDEF, Dispatch, Feedback
@@ -62,7 +62,7 @@ custom_components/homeassy_nfc/
   event.py             Scan-Event
   button.py            Signal testen
   diagnostics.py       Diagnose
-homeassy_nfc_bridge/   HAOS-Add-on
+nfc_reader_i2c_bridge/   HAOS-Add-on
 tests/                 Unit-Tests ohne Home Assistant
 docs/wiki/             Diese Wiki-Seiten
 ```

@@ -40,6 +40,9 @@ Geräte-Dropdown auswählen kann.
    und das GPIO-Gerät (`/dev/gpiochip0`) auswählen.
 5. Add-on starten. Es meldet sich bei der Integration automatisch an.
 
+> [!WARNING]
+> Ab Add-on **0.2.0** lautet der interne Slug `nfc_reader_i2c_bridge`, der Hostname `nfc-reader-i2c-bridge`. Das bisherige Add-on wird nicht automatisch ersetzt. Altes Add-on entfernen, neues installieren und die Optionen erneut setzen.
+
 Der Marketplace installiert nur die Integration. Das Add-on wird immer über den
 Add-on Store installiert; beide Installationen verwenden dasselbe Repository.
 
@@ -55,7 +58,7 @@ GPIO-Feedback.
 Normalerweise erkennt Home Assistant das Add-on automatisch und zeigt einen
 Bestätigungsdialog. Alternativ in der Integration **HAOS-Add-on-Bridge** wählen
 und die vom Add-on angezeigte URL eintragen, z. B.
-`http://homeassy-nfc-bridge:8765`. Der Hostname steht auf der Add-on-Seite.
+`http://nfc-reader-i2c-bridge:8765`. Der Hostname steht auf der Add-on-Seite.
 
 Es gibt keine Portfreigabe ins LAN. Die API ist nur über das interne
 Supervisor-Netzwerk erreichbar. Eine Authentifizierung ist für diese lokale

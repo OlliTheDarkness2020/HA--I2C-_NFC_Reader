@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from custom_components.homeassy_nfc.const import (
+from custom_components.nfc_reader_i2c.const import (
     CONTROLLER_PN532,
     CONTROLLER_RASPBERRY_PI,
     PIN_NONE,
@@ -10,7 +10,7 @@ from custom_components.homeassy_nfc.const import (
     PIN_P34,
     ReaderOptions,
 )
-from custom_components.homeassy_nfc.feedback import (
+from custom_components.nfc_reader_i2c.feedback import (
     FeedbackStep,
     build_feedback_sequence,
     pattern_count,

@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-PACKAGE = "custom_components.homeassy_nfc"
+PACKAGE = "custom_components.nfc_reader_i2c"
 if PACKAGE not in sys.modules:
     package = types.ModuleType(PACKAGE)
-    package.__path__ = [str(ROOT / "custom_components" / "homeassy_nfc")]
+    package.__path__ = [str(ROOT / "custom_components" / "nfc_reader_i2c")]
     package.__package__ = PACKAGE
     sys.modules[PACKAGE] = package

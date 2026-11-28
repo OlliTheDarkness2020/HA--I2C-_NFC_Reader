@@ -23,7 +23,7 @@ import smbus2
 
 from gpio_backend import GpioError, LinuxGpioOutput
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 API_VERSION = 1
 PORT = 8765
 MAX_BODY = 8192
@@ -31,7 +31,7 @@ MAX_READ = 1024
 MAX_WRITE = 512
 MAX_GPIO_PIN = 31
 
-_LOGGER = logging.getLogger("homeassy_nfc_bridge")
+_LOGGER = logging.getLogger("nfc_reader_i2c_bridge")
 _I2C_DEVICE = re.compile(r"^/dev/i2c-(\d+)$")
 _GPIO_DEVICE = re.compile(r"^/dev/gpiochip(\d+)$")
 
@@ -429,7 +429,7 @@ def _announce() -> None:
             _supervisor_json(
                 "POST",
                 "/discovery",
-                {"service": "homeassy_nfc", "config": config},
+                {"service": "nfc_reader_i2c", "config": config},
             )
             _LOGGER.info("Announced NFC bridge at %s", config["url"])
             return
@@ -466,11 +466,11 @@ def main() -> None:
     server_thread = threading.Thread(
         target=server.serve_forever,
         kwargs={"poll_interval": 0.2},
-        name="homeassy-nfc-http",
+        name="nfc-reader-i2c-http",
         daemon=True,
     )
     server_thread.start()
-    threading.Thread(target=_announce, name="homeassy-nfc-discovery", daemon=True).start()
+    threading.Thread(target=_announce, name="nfc-reader-i2c-discovery", daemon=True).start()
     _LOGGER.info(
         "NFC bridge listening on 0.0.0.0:%s (I2C bus %s, address 0x%02X, GPIO chip %s)",
         PORT,

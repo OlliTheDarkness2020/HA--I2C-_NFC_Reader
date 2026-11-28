@@ -6,8 +6,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from custom_components.homeassy_nfc.ndef import NdefData
-from custom_components.homeassy_nfc.tag import (
+from custom_components.nfc_reader_i2c.ndef import NdefData
+from custom_components.nfc_reader_i2c.tag import (
     InvalidUidError,
     TagScan,
     classify_tag,

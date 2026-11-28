@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from custom_components.homeassy_nfc.const import (
+from custom_components.nfc_reader_i2c.const import (
     CONF_ACTIVE_LOW,
     CONF_BEEP_DURATION,
     CONF_BEEP_PAUSE,

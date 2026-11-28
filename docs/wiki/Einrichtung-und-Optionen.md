@@ -71,7 +71,7 @@ Muster:
 | Keine Zuordnung | 2 Pulse |
 | Aktion fehlgeschlagen | 3 Pulse |
 
-Der Button **Signal testen** und der Dienst `homeassy_nfc.beep` verwenden das Erfolgsmuster. Ohne aktivierte Rückmeldung oder ohne Pin ist beides ein No-op.
+Der Button **Signal testen** und der Dienst `nfc_reader_i2c.beep` verwenden das Erfolgsmuster. Ohne aktivierte Rückmeldung oder ohne Pin ist beides ein No-op.
 
 ## Direct I2C vs. Bridge
 

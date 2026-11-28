@@ -25,7 +25,7 @@
       },
       "bridge": {
         "title": "HAOS add-on bridge",
-        "description": "Enter the add-on URL. With host networking disabled, use the hostname shown on the add-on page, for example http://homeassy-nfc-bridge:8765.",
+        "description": "Enter the add-on URL. With host networking disabled, use the hostname shown on the add-on page, for example http://nfc-reader-i2c-bridge:8765.",
         "data": {
           "bridge_url": "Bridge URL"
         },
@@ -43,7 +43,7 @@
       "permission_denied": "Permission denied while opening the I2C device. The Home Assistant container needs access to /dev/i2c-*.",
       "cannot_connect": "The PN532 did not respond. Check wiring, power and the I2C address.",
       "bridge_cannot_connect": "The bridge did not respond or could not reach the PN532. Check that the add-on is running and that its I2C device and address are correct.",
-      "invalid_bridge_url": "Enter a valid http:// or https:// URL without a path, for example http://homeassy-nfc-bridge:8765."
+      "invalid_bridge_url": "Enter a valid http:// or https:// URL without a path, for example http://nfc-reader-i2c-bridge:8765."
     },
     "abort": {
       "already_configured": "This reader is already configured.",

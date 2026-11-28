@@ -1,6 +1,6 @@
 #include <tunables/global>
 
-profile homeassy_nfc_bridge flags=(attach_disconnected,mediate_deleted) {
+profile nfc_reader_i2c_bridge flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
   #include <abstractions/python>
   #include <abstractions/nameservice>

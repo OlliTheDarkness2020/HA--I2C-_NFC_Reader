@@ -42,8 +42,8 @@ Das Repository enthält zwei Komponenten:
 
 | Komponente | Aufgabe |
 |---|---|
-| `custom_components/homeassy_nfc` | Integration: PN532-Protokoll, NDEF, Entitäten, Zuordnungen und Feedback |
-| `homeassy_nfc_bridge` | Optionales HAOS-Add-on: führt I2C-Transaktionen und Pi-GPIO aus |
+| `custom_components/nfc_reader_i2c` | Integration: PN532-Protokoll, NDEF, Entitäten, Zuordnungen und Feedback |
+| `nfc_reader_i2c_bridge` | Optionales HAOS-Add-on: führt I2C-Transaktionen und Pi-GPIO aus |
 
 Die Integration unterstützt **direktes I2C** (Supervised/Container) und die **HAOS-Add-on-Bridge**.
 
@@ -79,7 +79,7 @@ Die Integration unterstützt **direktes I2C** (Supervised/Container) und die **H
 | Hardware | Raspberry Pi 4 oder 5 mit PN532-Modul im I2C-Modus |
 | I2C | aktiviert; Leser unter `0x24` (dezimal 36) sichtbar |
 | Integration | Marketplace (öffentliches Repository) oder manuelle Installation |
-| HAOS | optionales Bridge-Add-on `homeassy_nfc_bridge` |
+| HAOS | optionales Bridge-Add-on `nfc_reader_i2c_bridge` |
 | Supervised/Container | Zugriff auf `/dev/i2c-1`; für Pi-Feedback zusätzlich auf `/dev/gpiochipN` |
 | Python | wird von Home Assistant bereitgestellt (>= 3.14) |
 
@@ -203,6 +203,9 @@ Im Bridge-Betrieb wählt das Add-on den GPIO-Chip; die Option **Raspberry-Pi-GPI
 
 ### Installation
 
+> [!WARNING]
+> **Breaking Change in 0.4.0:** Die interne Domain heißt jetzt `nfc_reader_i2c`; das Add-on verwendet den Slug `nfc_reader_i2c_bridge` und den Hostnamen `nfc-reader-i2c-bridge`. Bestehende Integrationseinträge und das bisherige Bridge-Add-on werden nicht automatisch übernommen. Tag-Zuordnungen vorher notieren, alten Integrationseintrag und altes Add-on entfernen, dann beide neu installieren und einrichten. Dienst, Events und Entity-IDs verwenden jetzt `nfc_reader_i2c...`.
+
 #### Integration über den Marketplace (empfohlen)
 
 Seit Home Assistant 2026.11 ist der frühere HACS als **Marketplace** fest in Home Assistant integriert. Custom-Repositories müssen öffentlich sein; für das Hinzufügen ist eine GitHub-Verbindung erforderlich.
@@ -224,7 +227,7 @@ Der Marketplace installiert **nur die Integration**, keine Add-ons. Für HAOS da
 
 #### Integration manuell
 
-1. Den Ordner `custom_components/homeassy_nfc` nach `/config/custom_components/homeassy_nfc` kopieren.
+1. Den Ordner `custom_components/nfc_reader_i2c` nach `/config/custom_components/nfc_reader_i2c` kopieren.
 2. Home Assistant neu starten.
 3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **NFC Reader (I2C)** suchen.
 
@@ -238,9 +241,9 @@ Vor der Einrichtung unter Home Assistant OS installieren:
 2. Drei-Punkte-Menü → **Repositories** → `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` hinzufügen.
 3. **NFC Reader (I2C) Bridge** installieren und starten.
 4. Unter **Konfiguration** das I2C-Gerät (`/dev/i2c-1`), die Adresse (`36`) und das GPIO-Gerät (`/dev/gpiochip0`; Pi 5 oft `/dev/gpiochip4`) wählen.
-5. Die Integration erkennt das Add-on normalerweise automatisch. Andernfalls in der Integration **HAOS-Add-on-Bridge** wählen und die Add-on-URL eintragen, z. B. `http://homeassy-nfc-bridge:8765`.
+5. Die Integration erkennt das Add-on normalerweise automatisch. Andernfalls in der Integration **HAOS-Add-on-Bridge** wählen und die Add-on-URL eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
 
-Das Add-on veröffentlicht keinen Port ins LAN und verwendet keine Authentifizierung. Details und die API stehen in `homeassy_nfc_bridge/README.md`.
+Das Add-on veröffentlicht keinen Port ins LAN und verwendet keine Authentifizierung. Details und die API stehen in `nfc_reader_i2c_bridge/README.md`.
 
 ### Einrichtung
 
@@ -254,7 +257,7 @@ Das Add-on veröffentlicht keinen Port ins LAN und verwendet keine Authentifizie
 | Verbindungsart | `Direct I2C` | Direkt aus dem Core-Container oder über das HAOS-Add-on |
 | I2C-Bus | `1` | Busnummer; auf dem Raspberry Pi meist 1 |
 | I2C-Adresse | `36` | 7-Bit-Adresse in Dezimalform; `0x24` = 36 |
-| Bridge-URL | – | z. B. `http://homeassy-nfc-bridge:8765`; ohne Pfad und Query |
+| Bridge-URL | – | z. B. `http://nfc-reader-i2c-bridge:8765`; ohne Pfad und Query |
 
 Die Integration öffnet die Verbindung und liest die Firmware-Version des PN532. Erst bei erfolgreicher Antwort wird der Eintrag angelegt.
 
@@ -364,8 +367,8 @@ Außerhalb des Debug-Modus werden Home-Assistant-Bus-Events ausgelöst:
 
 | Event | Wann |
 |---|---|
-| `homeassy_nfc_tag_scanned` | Eine Zuordnung wurde gefunden; die Aktion wird ausgeführt |
-| `homeassy_nfc_unknown_tag` | Keine Zuordnung passt |
+| `nfc_reader_i2c_tag_scanned` | Eine Zuordnung wurde gefunden; die Aktion wird ausgeführt |
+| `nfc_reader_i2c_unknown_tag` | Keine Zuordnung passt |
 
 Payload (Auszug):
 
@@ -397,10 +400,10 @@ Payload (Auszug):
 }
 ```
 
-#### Dienst `homeassy_nfc.beep`
+#### Dienst `nfc_reader_i2c.beep`
 
 ```yaml
-action: homeassy_nfc.beep
+action: nfc_reader_i2c.beep
 data:
   pattern: success   # success | unknown | error
 ```
@@ -449,7 +452,7 @@ mode: single
 alias: NFC-Tag 04:A2:B3:C4
 triggers:
   - trigger: event
-    event_type: homeassy_nfc_tag_scanned
+    event_type: nfc_reader_i2c_tag_scanned
     event_data:
       tag_id: "04:A2:B3:C4"
 actions:
@@ -519,7 +522,7 @@ Mögliche Werte für `ndef_error`:
 - Bei PN532: `P32`/`P34` wählen; P32 wird auf manchen Boards für REQ/Wakeup genutzt, dann P34 verwenden.
 - Bei Raspberry Pi: BCM-Pin `GPIO4`–`GPIO27` wählen und prüfen, ob `/dev/gpiochip0` im Core-Container sichtbar ist.
 - Active-Low passend zur Hardware setzen.
-- Button **Signal testen** oder Dienst `homeassy_nfc.beep` verwenden.
+- Button **Signal testen** oder Dienst `nfc_reader_i2c.beep` verwenden.
 - Buzzer/LED über Transistor oder Treiber betreiben; die GPIOs sind schwach.
 
 #### Derselbe Tag löst nur einmal aus
@@ -580,8 +583,8 @@ The repository contains two components:
 
 | Component | Purpose |
 |---|---|
-| `custom_components/homeassy_nfc` | Integration: PN532 protocol, NDEF, entities, mappings, and feedback |
-| `homeassy_nfc_bridge` | Optional HAOS add-on: performs I2C transactions and Pi GPIO writes |
+| `custom_components/nfc_reader_i2c` | Integration: PN532 protocol, NDEF, entities, mappings, and feedback |
+| `nfc_reader_i2c_bridge` | Optional HAOS add-on: performs I2C transactions and Pi GPIO writes |
 
 The integration supports **direct I2C** (Supervised/container) and the **HAOS add-on bridge**.
 
@@ -617,7 +620,7 @@ The integration supports **direct I2C** (Supervised/container) and the **HAOS ad
 | Hardware | Raspberry Pi 4 or 5 with a PN532 module in I2C mode |
 | I2C | enabled; reader visible at `0x24` (decimal 36) |
 | Integration | Marketplace (public repository) or manual installation |
-| HAOS | optional `homeassy_nfc_bridge` add-on |
+| HAOS | optional `nfc_reader_i2c_bridge` add-on |
 | Supervised/container | access to `/dev/i2c-1`; for Pi feedback also `/dev/gpiochipN` |
 | Python | provided by Home Assistant (>= 3.14) |
 
@@ -735,6 +738,9 @@ In bridge mode, the add-on selects the GPIO chip; the **Raspberry Pi GPIO chip**
 
 ### Installation
 
+> [!WARNING]
+> **Breaking change in 0.4.0:** The internal domain is now `nfc_reader_i2c`; the add-on uses the slug `nfc_reader_i2c_bridge` and the hostname `nfc-reader-i2c-bridge`. Existing integration entries and the previous bridge add-on are not migrated automatically. Note your tag mappings first, remove the old integration entry and add-on, then install and configure both again. Services, events, and entity IDs now use `nfc_reader_i2c...`.
+
 #### Marketplace (recommended)
 
 As of Home Assistant 2026.11, the former HACS is built into Home Assistant as the **Marketplace**. Custom repositories must be public and require a GitHub connection.
@@ -756,7 +762,7 @@ The Marketplace installs **only the integration**, not add-ons. On HAOS, install
 
 #### Manual
 
-1. Copy `custom_components/homeassy_nfc` to `/config/custom_components/homeassy_nfc`.
+1. Copy `custom_components/nfc_reader_i2c` to `/config/custom_components/nfc_reader_i2c`.
 2. Restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration** and search for **NFC Reader (I2C)**.
 
@@ -770,9 +776,9 @@ Install this before setting up the integration on Home Assistant OS:
 2. Three-dot menu → **Repositories** → add `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader`.
 3. Install and start **NFC Reader (I2C) Bridge**.
 4. Under **Configuration**, select the I2C device (`/dev/i2c-1`), address (`36`), and GPIO device (`/dev/gpiochip0`; Pi 5 often `/dev/gpiochip4`).
-5. The integration normally discovers the add-on automatically. Otherwise choose **HAOS add-on bridge** and enter the add-on URL, for example `http://homeassy-nfc-bridge:8765`.
+5. The integration normally discovers the add-on automatically. Otherwise choose **HAOS add-on bridge** and enter the add-on URL, for example `http://nfc-reader-i2c-bridge:8765`.
 
-The add-on publishes no host port and has no authentication. See `homeassy_nfc_bridge/README.md` for details and the API.
+The add-on publishes no host port and has no authentication. See `nfc_reader_i2c_bridge/README.md` for details and the API.
 
 ### Setup
 
@@ -786,7 +792,7 @@ The add-on publishes no host port and has no authentication. See `homeassy_nfc_b
 | Connection type | `Direct I2C` | Direct from the Core container or through the HAOS add-on |
 | I2C bus | `1` | Bus number; usually 1 on a Raspberry Pi |
 | I2C address | `36` | 7-bit address in decimal; `0x24` = 36 |
-| Bridge URL | – | for example `http://homeassy-nfc-bridge:8765`; no path or query |
+| Bridge URL | – | for example `http://nfc-reader-i2c-bridge:8765`; no path or query |
 
 The integration opens the connection and reads the PN532 firmware version. The entry is created only if the reader responds.
 
@@ -889,8 +895,8 @@ Outside debug mode, Home Assistant bus events are fired:
 
 | Event | When |
 |---|---|
-| `homeassy_nfc_tag_scanned` | A mapping was found; its action is being run |
-| `homeassy_nfc_unknown_tag` | No mapping matches |
+| `nfc_reader_i2c_tag_scanned` | A mapping was found; its action is being run |
+| `nfc_reader_i2c_unknown_tag` | No mapping matches |
 
 Payload (excerpt):
 
@@ -922,10 +928,10 @@ Payload (excerpt):
 }
 ```
 
-#### Service `homeassy_nfc.beep`
+#### Service `nfc_reader_i2c.beep`
 
 ```yaml
-action: homeassy_nfc.beep
+action: nfc_reader_i2c.beep
 data:
   pattern: success   # success | unknown | error
 ```
@@ -968,7 +974,7 @@ mode: single
 alias: NFC tag 04:A2:B3:C4
 triggers:
   - trigger: event
-    event_type: homeassy_nfc_tag_scanned
+    event_type: nfc_reader_i2c_tag_scanned
     event_data:
       tag_id: "04:A2:B3:C4"
 actions:
@@ -1036,7 +1042,7 @@ Values: `unsupported_tag_type`, `no_ndef`, `invalid_cc`, `unsupported_cc_version
 - For PN532 use `P32`/`P34`; P32 may be used for REQ/wakeup on some boards, then try P34.
 - For Raspberry Pi use a BCM pin `GPIO4`–`GPIO27` and make sure `/dev/gpiochip0` is visible in the Core container.
 - Set active-low correctly for the hardware.
-- Use the **Test signal** button or the `homeassy_nfc.beep` service.
+- Use the **Test signal** button or the `nfc_reader_i2c.beep` service.
 - Drive buzzers/LEDs through a transistor or driver; the GPIOs are weak.
 
 #### Tag triggers only once
@@ -1072,7 +1078,7 @@ The project structure is listed at the end of this file.
 ```text
 .github/workflows/
   ci.yml             Tests, Hassfest and Marketplace validation
-custom_components/homeassy_nfc/
+custom_components/nfc_reader_i2c/
   __init__.py        Setup, services, runtime data
   config_flow.py     Setup, options, mapping subentries
   const.py           Constants and ReaderOptions
@@ -1099,7 +1105,7 @@ custom_components/homeassy_nfc/
     en.json
   brand/
     icon.png          Marketplace / Home Assistant icon
-homeassy_nfc_bridge/  HAOS add-on: I2C / GPIO HTTP bridge
+nfc_reader_i2c_bridge/  HAOS add-on: I2C / GPIO HTTP bridge
   config.yaml
   Dockerfile
   bridge.py           HTTP server and I2C transactions

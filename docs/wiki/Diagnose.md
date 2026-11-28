@@ -37,7 +37,7 @@ Für NDEF- und Chip-Details zusätzlich den Debug-Modus aktivieren. Dann enthäl
 
 ## Logs
 
-Ergänzend zu **Einstellungen → System → Protokolle** die Add-on-Protokolle prüfen, wenn die Bridge verwendet wird. Nach `homeassy_nfc` filtern.
+Ergänzend zu **Einstellungen → System → Protokolle** die Add-on-Protokolle prüfen, wenn die Bridge verwendet wird. Nach `nfc_reader_i2c` filtern.
 
 ## Nächste Schritte
 

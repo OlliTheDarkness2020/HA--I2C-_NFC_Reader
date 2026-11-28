@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def _load_backend() -> ModuleType:
     """Load the add-on GPIO module without importing its HTTP server."""
 
-    path = ROOT / "homeassy_nfc_bridge" / "gpio_backend.py"
-    spec = importlib.util.spec_from_file_location("homeassy_nfc_bridge_gpio", path)
+    path = ROOT / "nfc_reader_i2c_bridge" / "gpio_backend.py"
+    spec = importlib.util.spec_from_file_location("nfc_reader_i2c_bridge_gpio", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -30,7 +30,7 @@ def test_addon_gpio_backend_uses_its_own_request_label() -> None:
     backend = _load_backend()
     request = backend.pack_line_request((17, 27), active_low=False)
     label = struct.unpack_from("32s", request, 328)[0]
-    assert label.rstrip(b"\x00") == b"homeassy_nfc_bridge"
+    assert label.rstrip(b"\x00") == b"nfc_reader_i2c_bridge"
     assert struct.unpack_from("i", request, backend.REQUEST_FD_OFFSET)[0] == -1
 
 

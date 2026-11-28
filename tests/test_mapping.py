@@ -6,19 +6,19 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from custom_components.homeassy_nfc.const import (
+from custom_components.nfc_reader_i2c.const import (
     CONF_ACTIONS,
     CONF_ENABLED,
     CONF_NDEF_FILTER,
     SUBTYPE_MAPPING,
 )
-from custom_components.homeassy_nfc.mapping import (
+from custom_components.nfc_reader_i2c.mapping import (
     build_action_variables,
     find_mapping,
     mapping_matches,
 )
-from custom_components.homeassy_nfc.ndef import NdefData
-from custom_components.homeassy_nfc.tag import TagScan
+from custom_components.nfc_reader_i2c.ndef import NdefData
+from custom_components.nfc_reader_i2c.tag import TagScan
 
 
 @dataclass

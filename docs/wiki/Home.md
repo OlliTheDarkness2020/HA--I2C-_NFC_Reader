@@ -8,12 +8,12 @@
 
 ## Überblick
 
-Die Integration `homeassy_nfc` verbindet Home Assistant mit einem PN532 im I2C-Modus. Sie pollt passive ISO-14443-A-Tags, liest optional NDEF und führt pro Tag eine oder mehrere Home-Assistant-Aktionen aus.
+Die Integration `nfc_reader_i2c` verbindet Home Assistant mit einem PN532 im I2C-Modus. Sie pollt passive ISO-14443-A-Tags, liest optional NDEF und führt pro Tag eine oder mehrere Home-Assistant-Aktionen aus.
 
 | Komponente | Aufgabe |
 |---|---|
-| `custom_components/homeassy_nfc` | Integration: PN532-Protokoll, NDEF, Entitäten, Zuordnungen, Feedback |
-| `homeassy_nfc_bridge` | Optionales HAOS-Add-on: I2C- und GPIO-Zugriff über das Supervisor-Netzwerk |
+| `custom_components/nfc_reader_i2c` | Integration: PN532-Protokoll, NDEF, Entitäten, Zuordnungen, Feedback |
+| `nfc_reader_i2c_bridge` | Optionales HAOS-Add-on: I2C- und GPIO-Zugriff über das Supervisor-Netzwerk |
 
 ## Schnellstart
 

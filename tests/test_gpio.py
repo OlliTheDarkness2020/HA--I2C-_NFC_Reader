@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import custom_components.homeassy_nfc.gpio as gpio_module
-from custom_components.homeassy_nfc.gpio import (
+import custom_components.nfc_reader_i2c.gpio as gpio_module
+from custom_components.nfc_reader_i2c.gpio import (
     REQUEST_FD_OFFSET,
     GpioError,
     LinuxGpioOutput,

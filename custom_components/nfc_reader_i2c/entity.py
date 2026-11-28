@@ -10,7 +10,7 @@ from .const import DOMAIN, MANUFACTURER, MODEL
 from .reader import NfcReaderManager
 
 
-class HomeAssyNfcEntity(Entity):
+class NfcReaderI2cEntity(Entity):
     """Base entity bound to the PN532 device."""
 
     _attr_has_entity_name = True

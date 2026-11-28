@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.homeassy_nfc.bridge import (
+from custom_components.nfc_reader_i2c.bridge import (
     BridgeError,
     BridgeGpioOutput,
     BridgeTransport,

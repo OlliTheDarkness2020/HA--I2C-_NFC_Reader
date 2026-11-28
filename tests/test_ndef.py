@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.homeassy_nfc.ndef import (
+from custom_components.nfc_reader_i2c.ndef import (
     NdefError,
     decode_message,
     find_ndef_message,

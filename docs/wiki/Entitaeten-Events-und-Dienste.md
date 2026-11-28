@@ -64,8 +64,8 @@ mode: single
 
 | Event | Wann |
 |---|---|
-| `homeassy_nfc_tag_scanned` | Zuordnung gefunden; Aktion wird ausgeführt |
-| `homeassy_nfc_unknown_tag` | Keine Zuordnung passt |
+| `nfc_reader_i2c_tag_scanned` | Zuordnung gefunden; Aktion wird ausgeführt |
+| `nfc_reader_i2c_unknown_tag` | Keine Zuordnung passt |
 
 Payload (Auszug):
 
@@ -93,7 +93,7 @@ Beispiel-Automatisierung:
 alias: NFC-Tag 04:A2:B3:C4
 triggers:
   - trigger: event
-    event_type: homeassy_nfc_tag_scanned
+    event_type: nfc_reader_i2c_tag_scanned
     event_data:
       tag_id: "04:A2:B3:C4"
 actions:
@@ -106,10 +106,10 @@ mode: single
 > [!WARNING]
 > Wenn die Zuordnung bereits dieselbe Aktion ausführt, nicht zusätzlich über das Bus-Event auslösen.
 
-## Dienst `homeassy_nfc.beep`
+## Dienst `nfc_reader_i2c.beep`
 
 ```yaml
-action: homeassy_nfc.beep
+action: nfc_reader_i2c.beep
 data:
   pattern: success   # success | unknown | error
 ```

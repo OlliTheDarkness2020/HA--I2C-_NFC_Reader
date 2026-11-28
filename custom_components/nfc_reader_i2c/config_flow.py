@@ -257,7 +257,7 @@ def _feedback_pin_error(user_input: Mapping[str, Any]) -> str | None:
     return None
 
 
-class HomeAssyNfcConfigFlow(ConfigFlow, domain=DOMAIN):
+class NfcReaderI2cConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up one PN532 reader."""
 
     VERSION = 1
@@ -409,10 +409,10 @@ class HomeAssyNfcConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(_config_entry: ConfigEntry) -> HomeAssyNfcOptionsFlow:
+    def async_get_options_flow(_config_entry: ConfigEntry) -> NfcReaderI2cOptionsFlow:
         """Return the options flow."""
 
-        return HomeAssyNfcOptionsFlow()
+        return NfcReaderI2cOptionsFlow()
 
     @classmethod
     @callback
@@ -425,7 +425,7 @@ class HomeAssyNfcConfigFlow(ConfigFlow, domain=DOMAIN):
         return {SUBTYPE_MAPPING: MappingSubentryFlow}
 
 
-class HomeAssyNfcOptionsFlow(OptionsFlow):
+class NfcReaderI2cOptionsFlow(OptionsFlow):
     """Live-editable options."""
 
     async def async_step_init(

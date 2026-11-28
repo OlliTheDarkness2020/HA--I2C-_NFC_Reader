@@ -1,9 +1,7 @@
-"""Direct Linux GPIO output for Raspberry Pi feedback.
+"""Linux GPIO output used by the HAOS bridge add-on.
 
-The implementation talks to the GPIO character device with the legacy line
-handle ioctl ABI. This keeps the integration free of additional Python
-dependencies; the Home Assistant Core container only needs access to
-`/dev/gpiochipN`.
+The bridge container receives `/dev/gpiochipN` from the Supervisor device
+mapping and uses the same legacy line-handle ioctl ABI as the integration.
 """
 
 from __future__ import annotations
@@ -23,7 +21,7 @@ REQUEST_FD_OFFSET = 360
 REQUEST_SIZE = 364
 VALUES_SIZE = 64
 
-_REQUEST_LABEL = b"homeassy_nfc"
+_REQUEST_LABEL = b"nfc_reader_i2c_bridge"
 
 
 class GpioError(OSError):

@@ -18,6 +18,9 @@ Unter Home Assistant OS sieht der Core-Container `/dev/i2c-1` normalerweise nich
 1. **Einstellungen → Add-ons → Add-on Store**.
 2. Drei-Punkte-Menü → **Repositories** → `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader`.
 3. **NFC Reader (I2C) Bridge** installieren.
+
+> [!WARNING]
+> Ab Add-on **0.2.0** lautet der interne Slug `nfc_reader_i2c_bridge`, der Hostname `nfc-reader-i2c-bridge`. Das bisherige Add-on wird nicht automatisch ersetzt. Altes Add-on entfernen, neues installieren und die Optionen erneut setzen.
 4. Unter **Konfiguration** Geräte und Adresse auswählen.
 5. Add-on starten.
 
@@ -33,7 +36,7 @@ Auf dem Raspberry Pi 5 heißt das GPIO-Gerät häufig `/dev/gpiochip4`. Die Ausw
 
 ## Integration verbinden
 
-Normalerweise erkennt Home Assistant das Add-on automatisch und zeigt einen Bestätigungsdialog. Alternativ in der Integration **HAOS-Add-on-Bridge** wählen und die URL eintragen, z. B. `http://homeassy-nfc-bridge:8765`.
+Normalerweise erkennt Home Assistant das Add-on automatisch und zeigt einen Bestätigungsdialog. Alternativ in der Integration **HAOS-Add-on-Bridge** wählen und die URL eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
 
 ## API
 
@@ -68,8 +71,8 @@ Die Supervisor-API wird nur für die automatische Erkennung benötigt (`hassio_a
 
 | Komponente | Version |
 |---|---|
-| Integration | 0.3.1 |
-| Add-on | 0.1.0 |
+| Integration | 0.4.0 |
+| Add-on | 0.2.0 |
 
 ## Nächste Schritte
 

@@ -11,7 +11,6 @@ from homeassistant.exceptions import ConfigEntryNotReady
 
 from .const import (
     ATTR_PATTERN,
-    DEFAULT_TITLE,
     DOMAIN,
     PATTERN_OPTIONS,
     PATTERN_SUCCESS,
@@ -29,23 +28,18 @@ PLATFORMS = [
 
 
 @dataclass(slots=True)
-class HomeAssyNfcRuntimeData:
+class NfcReaderI2cRuntimeData:
     """Runtime data stored on the config entry."""
 
     manager: NfcReaderManager
     firmware: tuple[int, int, int, int]
 
 
-HomeAssyNfcConfigEntry = ConfigEntry[HomeAssyNfcRuntimeData]
+NfcReaderI2cConfigEntry = ConfigEntry[NfcReaderI2cRuntimeData]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: HomeAssyNfcConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: NfcReaderI2cConfigEntry) -> bool:
     """Set up the PN532 reader from a config entry."""
-
-    # Rename entries created before the integration was renamed. User-chosen
-    # titles are left untouched.
-    if entry.title in {"PN532 NFC Reader", "HomeAssy NFC Reader"}:
-        hass.config_entries.async_update_entry(entry, title=DEFAULT_TITLE)
 
     manager = NfcReaderManager(hass, entry)
     try:
@@ -53,7 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeAssyNfcConfigEntry) 
     except (OSError, Pn532Error) as err:
         raise ConfigEntryNotReady(f"Unable to initialize PN532: {err}") from err
 
-    entry.runtime_data = HomeAssyNfcRuntimeData(manager=manager, firmware=firmware)
+    entry.runtime_data = NfcReaderI2cRuntimeData(manager=manager, firmware=firmware)
     await manager.async_start()
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -72,7 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeAssyNfcConfigEntry) 
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: HomeAssyNfcConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: NfcReaderI2cConfigEntry) -> bool:
     """Unload the reader and stop polling."""
 
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
@@ -83,7 +77,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HomeAssyNfcConfigEntry)
 
 
 @callback
-def _async_update_listener(hass: HomeAssistant, entry: HomeAssyNfcConfigEntry) -> None:
+def _async_update_listener(hass: HomeAssistant, entry: NfcReaderI2cConfigEntry) -> None:
     """Apply changed options without a reload."""
 
     entry.runtime_data.manager.async_apply_options(entry.options)

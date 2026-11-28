@@ -2,6 +2,9 @@
 
 Diese Seite führt von der leeren Home-Assistant-Instanz bis zum ersten Tag. Die Reihenfolge gilt für **Home Assistant OS**; bei Supervised/Container entfällt das Add-on.
 
+> [!WARNING]
+> **Breaking Change in 0.4.0:** Die Integrationsdomain ist jetzt `nfc_reader_i2c`; das Add-on nutzt den Slug `nfc_reader_i2c_bridge` und den Hostnamen `nfc-reader-i2c-bridge`. Bestehende Einträge werden nicht automatisch übernommen. Tag-Zuordnungen notieren, alten Integrationseintrag und altes Add-on entfernen, dann neu installieren und einrichten.
+
 ## Voraussetzungen
 
 | Komponente | Anforderung |
@@ -10,7 +13,7 @@ Diese Seite führt von der leeren Home-Assistant-Instanz bis zum ersten Tag. Die
 | Hardware | Raspberry Pi 4/5 mit PN532 im I2C-Modus |
 | I2C | aktiviert; Leser unter `0x24` (36) sichtbar |
 | Integration | Marketplace (öffentliches Repository) oder manuelle Installation |
-| HAOS | optionales Bridge-Add-on `homeassy_nfc_bridge` |
+| HAOS | optionales Bridge-Add-on `nfc_reader_i2c_bridge` |
 | Supervised/Container | Zugriff auf `/dev/i2c-1`, für Pi-GPIO zusätzlich `/dev/gpiochipN` |
 
 Die Integration benötigt nur `smbus2==0.6.1`; Home Assistant installiert die Abhängigkeit beim Einrichten.
@@ -34,7 +37,7 @@ Seit Home Assistant 2026.11 ist der frühere HACS als **Marketplace** integriert
 
 ## Variante B: Manuell
 
-1. Den Ordner `custom_components/homeassy_nfc` nach `/config/custom_components/homeassy_nfc` kopieren.
+1. Den Ordner `custom_components/nfc_reader_i2c` nach `/config/custom_components/nfc_reader_i2c` kopieren.
 2. Home Assistant neu starten.
 3. Die Integration über **Geräte & Dienste** hinzufügen.
 
@@ -61,7 +64,7 @@ Details: [Add-on-Bridge](Add-on-Bridge.md).
 
 ### Bridge
 
-Die Bridge-URL wird normalerweise automatisch erkannt, z. B. `http://homeassy-nfc-bridge:8765`. Alternativ manuell eintragen. Es gibt keinen LAN-Port und keine Authentifizierung; die API bleibt im Supervisor-Netz.
+Die Bridge-URL wird normalerweise automatisch erkannt, z. B. `http://nfc-reader-i2c-bridge:8765`. Alternativ manuell eintragen. Es gibt keinen LAN-Port und keine Authentifizierung; die API bleibt im Supervisor-Netz.
 
 ### Nach dem Setup
 

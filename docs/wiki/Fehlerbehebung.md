@@ -31,7 +31,7 @@ Nach drei Fehlversuchen meldet der Binärsensor **offline**. Die Integration ver
 ## Bridge wird nicht gefunden
 
 - Add-on starten; die automatische Erkennung wird beim Start erneut gesendet.
-- Alternativ in der Integration **HAOS-Add-on-Bridge** wählen und die URL manuell eintragen, z. B. `http://homeassy-nfc-bridge:8765`.
+- Alternativ in der Integration **HAOS-Add-on-Bridge** wählen und die URL manuell eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
 - Prüfen, ob das Add-on läuft und `/dev/i2c-1` im Geräte-Dropdown ausgewählt ist.
 - Kein LAN-Port: Die Bridge ist nur im Supervisor-Netz erreichbar.
 
@@ -62,7 +62,7 @@ Vollständige Liste: [NDEF](NDEF.md).
 - PN532: `P32`/`P34`; P32 ggf. REQ/Wakeup, dann P34.
 - Raspberry Pi: BCM-Pin `GPIO4`–`GPIO27`, `/dev/gpiochipN` sichtbar.
 - Active-Low passend zur Hardware setzen.
-- **Signal testen** oder `homeassy_nfc.beep` verwenden.
+- **Signal testen** oder `nfc_reader_i2c.beep` verwenden.
 - Buzzer/LED über Transistor/Treiber betreiben; GPIOs sind schwach.
 
 ## Derselbe Tag löst nur einmal aus
@@ -79,11 +79,11 @@ Das ist beabsichtigt. Solange der Tag auf dem Leser bleibt, wird er nicht erneut
 
 ## Aktion läuft doppelt
 
-Die Aktion ist möglicherweise sowohl in der Tag-Zuordnung als auch in einer Automatisierung auf `homeassy_nfc_tag_scanned` hinterlegt. Nur eine Stelle verwenden.
+Die Aktion ist möglicherweise sowohl in der Tag-Zuordnung als auch in einer Automatisierung auf `nfc_reader_i2c_tag_scanned` hinterlegt. Nur eine Stelle verwenden.
 
 ## Logs
 
-- **Einstellungen → System → Protokolle** nach `homeassy_nfc` durchsuchen.
+- **Einstellungen → System → Protokolle** nach `nfc_reader_i2c` durchsuchen.
 - Bei I2C-Problemen zuerst den Bus testen, dann die Integration.
 - Bei Bridge-Problemen die Add-on-Protokolle prüfen.
 

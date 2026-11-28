@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.homeassy_nfc import pn532
-from custom_components.homeassy_nfc.pn532 import (
+from custom_components.nfc_reader_i2c import pn532
+from custom_components.nfc_reader_i2c.pn532 import (
     ACK,
     PREAMBLE,
     TFI_PN532,

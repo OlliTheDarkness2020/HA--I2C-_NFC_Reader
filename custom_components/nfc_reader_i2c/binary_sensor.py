@@ -10,7 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .entity import HomeAssyNfcEntity
+from .entity import NfcReaderI2cEntity
 from .reader import NfcReaderManager
 
 
@@ -25,7 +25,7 @@ async def async_setup_entry(
     async_add_entities([ReaderConnectivitySensor(manager, entry)])
 
 
-class ReaderConnectivitySensor(HomeAssyNfcEntity, BinarySensorEntity):
+class ReaderConnectivitySensor(NfcReaderI2cEntity, BinarySensorEntity):
     """Report whether the PN532 is currently reachable."""
 
     _attr_translation_key = "reader"

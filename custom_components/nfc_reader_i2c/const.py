@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-DOMAIN: Final = "homeassy_nfc"
+DOMAIN: Final = "nfc_reader_i2c"
 NAME: Final = "NFC Reader (I2C)"
 DEFAULT_TITLE: Final = "NFC Reader (I2C)"
 MANUFACTURER: Final = "NXP"

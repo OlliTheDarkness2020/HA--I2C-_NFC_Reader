@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import PATTERN_SUCCESS
-from .entity import HomeAssyNfcEntity
+from .entity import NfcReaderI2cEntity
 from .reader import NfcReaderManager
 
 
@@ -24,7 +24,7 @@ async def async_setup_entry(
     async_add_entities([BeepTestButton(manager, entry)])
 
 
-class BeepTestButton(HomeAssyNfcEntity, ButtonEntity):
+class BeepTestButton(NfcReaderI2cEntity, ButtonEntity):
     """Play the success feedback pattern on demand."""
 
     _attr_translation_key = "beep_test"

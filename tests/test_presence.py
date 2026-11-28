@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from custom_components.homeassy_nfc.presence import PresenceTracker
+from custom_components.nfc_reader_i2c.presence import PresenceTracker
 
 
 def test_presence_triggers_once_until_removed() -> None:

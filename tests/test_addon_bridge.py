@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDON = ROOT / "homeassy_nfc_bridge"
+ADDON = ROOT / "nfc_reader_i2c_bridge"
 
 
 def _fake_smbus2() -> ModuleType:
@@ -62,7 +62,7 @@ def addon_bridge(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     monkeypatch.syspath_prepend(str(ADDON))
     monkeypatch.setitem(sys.modules, "smbus2", _fake_smbus2())
     spec = importlib.util.spec_from_file_location(
-        "homeassy_nfc_bridge_test",
+        "nfc_reader_i2c_bridge_test",
         ADDON / "bridge.py",
     )
     assert spec is not None and spec.loader is not None
@@ -153,7 +153,7 @@ def test_health_and_i2c_endpoints(live_bridge: Any) -> None:
     assert health == {
         "ok": True,
         "api": 1,
-        "version": "0.1.0",
+        "version": "0.2.0",
         "bus": 1,
         "address": 36,
         "gpio_chip": 0,

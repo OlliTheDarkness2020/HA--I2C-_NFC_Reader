@@ -32,7 +32,7 @@ Die erste **aktive** Zuordnung gewinnt, deren UID passt und deren NDEF-Filter �
 | UID passt, Filter passt | Zuordnung wird ausgeführt |
 | UID passt, Filter passt nicht | nächste Zuordnung prüfen |
 | NDEF deaktiviert/keine Daten | nur Zuordnungen ohne Filter können passen |
-| Keine Zuordnung | Bus-Event `homeassy_nfc_unknown_tag` |
+| Keine Zuordnung | Bus-Event `nfc_reader_i2c_unknown_tag` |
 
 ## NDEF-Filter
 

@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .entity import HomeAssyNfcEntity
+from .entity import NfcReaderI2cEntity
 from .reader import NfcReaderManager
 
 
@@ -24,7 +24,7 @@ async def async_setup_entry(
     async_add_entities([LastTagSensor(manager, entry)])
 
 
-class LastTagSensor(HomeAssyNfcEntity, SensorEntity):
+class LastTagSensor(NfcReaderI2cEntity, SensorEntity):
     """Expose the last tag and its NDEF contents."""
 
     _attr_translation_key = "last_tag"

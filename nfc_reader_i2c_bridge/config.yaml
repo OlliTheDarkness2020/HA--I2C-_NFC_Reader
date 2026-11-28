@@ -1,6 +1,6 @@
 name: "NFC Reader (I2C) Bridge"
-version: "0.1.0"
-slug: "homeassy_nfc_bridge"
+version: "0.2.0"
+slug: "nfc_reader_i2c_bridge"
 description: "Local I2C and GPIO bridge for the NFC Reader (I2C) integration"
 url: "https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader"
 arch:
@@ -11,7 +11,7 @@ boot: auto
 init: true
 hassio_api: true
 discovery:
-  - homeassy_nfc
+  - nfc_reader_i2c
 options:
   device: /dev/i2c-1
   address: 36

@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .entity import HomeAssyNfcEntity
+from .entity import NfcReaderI2cEntity
 from .reader import NfcReaderManager
 
 
@@ -24,7 +24,7 @@ async def async_setup_entry(
     async_add_entities([TagScanEvent(manager, entry)])
 
 
-class TagScanEvent(HomeAssyNfcEntity, EventEntity):
+class TagScanEvent(NfcReaderI2cEntity, EventEntity):
     """Fire an event for every handled tag scan."""
 
     _attr_translation_key = "tag_scan"
