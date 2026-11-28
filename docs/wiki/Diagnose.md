@@ -10,18 +10,18 @@ Die Integration kann einen JSON-Diagnosebericht erzeugen. Er ist für Fehlerberi
 
 | Bereich | Inhalt |
 |---|---|
-| Eintrag | Entry-ID, Titel, Daten und Optionen |
+| Eintrag | Daten und Optionen des Eintrags |
 | Firmware | Rohdaten und Version des PN532 |
-| Verbindung | Status und letzter Fehler |
-| Letzter Scan | UID, Tag-Typ, ATQA/SAK, NDEF-Rohdaten, Fehler |
-| Letzte Zuordnung | verwendete Zuordnung |
-| UIDs | zuletzt gesehene Tags |
-| Zuordnungen | alle Zuordnungen inklusive Aktionen |
+| Verbindung | Status |
+| Letzter Scan | Tag-Typ, ATQA/SAK, NDEF-Größe und -Fehler; UID und NDEF-Inhalte redigiert |
+| Letzte Zuordnung | redigiert |
+| UIDs | redigiert |
+| Zuordnungen | Aktivierungsstatus; UID, Titel, Aktionen und NDEF-Filter redigiert |
 
 ## Sensible Daten
 
 > [!WARNING]
-> Die Diagnose kann Aktionen, Entitäts-IDs, Nachrichteninhalte und NDEF-Daten enthalten. Vor dem Teilen prüfen und sensible Werte entfernen.
+> Aktionen, Tag-UIDs, NDEF-Text, NDEF-URI, NDEF-Rohdaten und NDEF-Filter werden vor der Ausgabe durch `**REDACTED**` ersetzt. Entry-Daten, Optionen, Firmware und Status bleiben sichtbar. Vor dem Teilen prüfen, ob diese Metadaten sensible Angaben enthalten.
 
 ## Wann hilft sie?
 

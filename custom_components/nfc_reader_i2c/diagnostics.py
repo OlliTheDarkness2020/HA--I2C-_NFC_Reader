@@ -2,13 +2,32 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_ENABLED, CONF_NDEF_FILTER, SUBTYPE_MAPPING
-from .reader import NfcReaderManager
+
+if TYPE_CHECKING:
+    from .reader import NfcReaderManager
+
+TO_REDACT: Final = {
+    "actions",
+    "ndef_filter",
+    "uid",
+    "tag_id",
+    "uid_bytes",
+    "unique_id",
+    "title",
+    "last_mapping",
+    "recent_uids",
+    "text",
+    "uri",
+    "raw_hex",
+    "payload_hex",
+}
 
 
 async def async_get_config_entry_diagnostics(
@@ -33,7 +52,7 @@ async def async_get_config_entry_diagnostics(
             }
         )
 
-    return {
+    payload = {
         "entry": {
             "data": dict(entry.data),
             "options": dict(entry.options),
@@ -48,3 +67,4 @@ async def async_get_config_entry_diagnostics(
         "recent_uids": manager.recent_uids,
         "mappings": mappings,
     }
+    return async_redact_data(payload, TO_REDACT)

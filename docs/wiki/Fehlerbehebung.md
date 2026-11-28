@@ -104,7 +104,7 @@ Die Aktion ist möglicherweise sowohl in der Tag-Zuordnung als auch in einer Aut
 
 ## Diagnose
 
-Die [Diagnose](Diagnose.md) enthält Optionen, Firmware, Verbindungsstatus, letzten Scan und Zuordnungen. Vor dem Teilen auf sensible Daten prüfen.
+Die [Diagnose](Diagnose.md) enthält Optionen, Firmware, Verbindungsstatus, letzten Scan und Zuordnungen. Aktionen, Tag-UIDs und NDEF-Inhalte sind redigiert.
 
 ## Nächste Schritte
 

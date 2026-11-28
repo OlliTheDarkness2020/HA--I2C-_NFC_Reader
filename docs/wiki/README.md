@@ -32,10 +32,10 @@ Willkommen beim **NFC Reader (I2C)**. Die Integration bindet einen PN532-NFC-Les
 
 | Komponente | Stand |
 |---|---|
-| Integration | `nfc_reader_i2c` 0.4.8 |
+| Integration | `nfc_reader_i2c` 0.4.9 |
 | Home Assistant | 2026.11 oder neuer |
 | Python | von Home Assistant bereitgestellt (>= 3.14) |
-| Getestet mit | Python 3.15, 111 Unit-Tests |
+| Getestet mit | Python 3.15, 113 Unit-Tests |
 | Bridge-App | `nfc_reader_i2c_bridge` für Home Assistant OS |
 
 Die maßgebliche, zweisprachige Gesamtdokumentation bleibt die [README](../../README.md).
