@@ -11,6 +11,7 @@ Die Integration ist so aufgebaut, dass Protokoll-, NDEF-, Tag-, Präsenz-, Feedb
 | `transport.py` | `smbus2`-Transport |
 | `bridge.py` | HTTP-Client für die Bridge-App |
 | `ndef.py` | NDEF-/Type-2-Parser |
+| `ndef_write.py` | NDEF-Encoding und Type-2-Schreibplan |
 | `tag.py` | UID-Normalisierung und Tag-Modell |
 | `presence.py` | Präsenz und Entprellung |
 | `feedback.py` | GPIO-Muster |
@@ -30,7 +31,7 @@ python -m compileall -q custom_components
 
 Die Tests importieren die Integrationsmodule über einen Paket-Stub, damit `__init__.py` nicht Home Assistant benötigt. Getestet mit Python 3.15; die Integration selbst läuft auf der von Home Assistant 2026.11 bereitgestellten Python-Version.
 
-Aktueller Stand: **117 Tests**. Ein vollständiger Home-Assistant-Start und echte Hardwaretests benötigen einen Raspberry Pi.
+Aktueller Stand: **141 Tests**. Ein vollständiger Home-Assistant-Start und echte Hardwaretests benötigen einen Raspberry Pi.
 
 ## GitHub Actions
 
@@ -52,6 +53,7 @@ custom_components/nfc_reader_i2c/
   transport.py         smbus2-Transport
   bridge.py            HTTP-Client für die Bridge
   ndef.py              NDEF-/Type-2-Parser
+  ndef_write.py        NDEF-Encoding und Schreibplan
   tag.py               UID und Tag-Modell
   presence.py          Präsenz und Entprellung
   feedback.py          GPIO-Muster

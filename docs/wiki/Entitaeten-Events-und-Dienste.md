@@ -1,6 +1,6 @@
 # Entitäten, Events und Dienste
 
-Nach der Einrichtung entstehen Entitäten, ein Event und ein Dienst. **Entitäts-IDs hängen von Gerätename und UI-Sprache ab**; die folgenden IDs sind Beispiele aus einer deutschen Installation.
+Nach der Einrichtung entstehen Entitäten, Events und Dienste. **Entitäts-IDs hängen von Gerätename und UI-Sprache ab**; die folgenden IDs sind Beispiele aus einer deutschen Installation.
 
 ## Entitäten
 
@@ -115,6 +115,19 @@ data:
 ```
 
 Der Dienst spielt das Muster auf allen eingerichteten Lesern. Ohne aktivierte Rückmeldung oder ohne konfigurierte Pins ist er ein No-op. Der Button **Signal testen** nutzt `success`.
+
+## Dienst `nfc_reader_i2c.write_tag`
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  text: Flurlicht
+  uri: https://example.com/flur
+  language: de
+  timeout: 10
+```
+
+Schreibt einen Text- und/oder URI-Record auf den aufgelegten Type-2-Tag. Der Dienst wartet bis zu `timeout` Sekunden auf einen passenden Tag, prüft die Kapazität, schreibt ab Seite 4 und liest zur Kontrolle zurück. Details und Fehlercodes: [NDEF](NDEF.md).
 
 ## Variablen in Zuordnungs-Aktionen
 

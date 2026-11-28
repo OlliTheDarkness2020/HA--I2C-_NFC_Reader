@@ -69,6 +69,7 @@ Die Integration unterstützt **direktes I2C** (Supervised/Container) und die **H
 - **Tag-Zuordnungen** – UID auswählen oder eingeben und beliebige Home-Assistant-Aktionen hinterlegen.
 - **NDEF-Filter** – Zuordnung optional nur bei passendem Text oder URI auslösen.
 - **NDEF-Lesen** für NFC Forum Type 2 (NTAG, Mifare Ultralight): Text-, URI- und MIME-Text-Records.
+- **NDEF-Schreiben** auf Type 2-Tags über den Dienst `nfc_reader_i2c.write_tag`, inklusive Kapazitätsprüfung und Rücklesen zur Kontrolle.
 - **Debug-Modus** – Chip- und NDEF-Daten anzeigen, ohne Zuordnungen, Events oder Feedback auszuführen.
 - **Entitäten** für letzten Tag, Verbindung und Scan-Events.
 - **Optionales Feedback** über PN532-GPIO oder Raspberry-Pi-GPIO, mit bis zu drei LEDs und frei wählbarer Bedeutung (OK, Unbekannter Tag, Fehler, Störung).
@@ -455,6 +456,22 @@ data:
 
 Der Dienst spielt das gewählte Muster auf allen eingerichteten Lesern. Ohne aktivierte Rückmeldung oder ohne konfigurierte Pins ist er ein No-op. Der Button **Signal testen** verwendet `success`.
 
+#### Dienst `nfc_reader_i2c.write_tag`
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  text: Flurlicht
+  uri: https://example.com/flur
+  language: de
+  tag_id: "04:A2:B3:C4"
+  timeout: 10
+```
+
+`text` und `uri` sind beide optional, mindestens eines muss gesetzt sein. Werden beide angegeben, entstehen zwei Records in einer Nachricht. Der Dienst wartet bis zu `timeout` Sekunden (1–60, Standard 10) auf einen passenden Tag, schreibt, liest zur Kontrolle zurück und liefert `tag_id`, `pages_written`, `bytes_written` und `capacity` als Antwort. Mit `tag_id` wird ausschließlich dieser Tag beschrieben: Liegt ein anderer auf, bricht der Dienst mit `tag_mismatch` ab, statt fremde Tags zu überschreiben.
+
+Mögliche Fehler: `no_content`, `text_empty`, `uri_empty`, `language_invalid`, `too_large`, `unsupported_tag_type`, `tag_not_found`, `tag_mismatch`, `read_protected`, `invalid_cc`, `unsupported_cc_version`, `no_ndef`, `read_error`, `write_failed`, `verify_failed`.
+
 #### Variablen in Zuordnungs-Aktionen
 
 Die Aktionen einer Zuordnung erhalten dieselben Werte wie das Bus-Event, unter anderem:
@@ -523,9 +540,11 @@ Nicht unterstützt:
 - Mifare Classic (NDEF kann ohne Schlüssel nicht gelesen werden)
 - NFC Forum Type 4 / DESFire / JavaCard
 - verschachtelte oder gechunkte NDEF-Nachrichten
-- Schreiben von NDEF-Daten
+- dauerhaftes Sperren (Lock) von Tags
 
 Grenzen: maximal 1008 Byte NDEF-Daten, Zeitlimit 2 Sekunden pro Tag. NDEF-Fehler blockieren den Scan nicht; sie erscheinen in `ndef_error`.
+
+**NDEF schreiben:** Der Dienst `nfc_reader_i2c.write_tag` erzeugt aus einem Text- und/oder URI-Record eine NDEF-Nachricht, prüft die Kapazität aus dem Capability Container und schreibt seitenweise ab Seite 4. Danach liest die Integration die Seiten zurück und vergleicht sie – erst dann gilt der Vorgang als erfolgreich.
 
 Mögliche Werte für `ndef_error`:
 
@@ -664,6 +683,7 @@ The integration supports **direct I2C** (Supervised/container) and the **HAOS ap
 - **Tag mappings** – select or enter a UID and attach arbitrary Home Assistant actions.
 - **NDEF filter** – optionally trigger a mapping only when text or URI matches.
 - **NDEF reading** for NFC Forum Type 2 (NTAG, Mifare Ultralight): text, URI, and MIME text records.
+- **NDEF writing** to Type 2 tags through the `nfc_reader_i2c.write_tag` service, including a capacity check and a read-back verification.
 - **Debug mode** – show chip and NDEF data without running mappings, events, or feedback.
 - **Entities** for the last tag, connectivity, and scan events.
 - **Optional feedback** through PN532 GPIO or Raspberry Pi GPIO, with up to three LEDs and selectable meanings (OK, unknown tag, error, fault).
@@ -1041,6 +1061,22 @@ data:
 
 The service plays the selected pattern on all configured readers. It is a no-op if feedback is disabled or no pins are configured. The **Test signal** button uses `success`.
 
+#### Service `nfc_reader_i2c.write_tag`
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  text: Hallway
+  uri: https://example.com/hallway
+  language: en
+  tag_id: "04:A2:B3:C4"
+  timeout: 10
+```
+
+`text` and `uri` are both optional, but at least one is required. Supplying both creates two records in one message. The service waits up to `timeout` seconds (1–60, default 10) for a suitable tag, writes it, reads it back for verification, and returns `tag_id`, `pages_written`, `bytes_written`, and `capacity`. With `tag_id` only that tag is written: if a different tag is placed, the service aborts with `tag_mismatch` instead of overwriting it.
+
+Possible errors: `no_content`, `text_empty`, `uri_empty`, `language_invalid`, `too_large`, `unsupported_tag_type`, `tag_not_found`, `tag_mismatch`, `read_protected`, `invalid_cc`, `unsupported_cc_version`, `no_ndef`, `read_error`, `write_failed`, `verify_failed`.
+
 #### Variables in mapping actions
 
 Mapping actions receive `tag_id`, `uid`, `tag_type`, `atqa`, `sak`, `timestamp`, `ndef_text`, `ndef_uri`, `ndef_records`, `ndef_size`, `ndef_error`, `mapped`, and `mapping`.
@@ -1103,9 +1139,11 @@ Not supported:
 - Mifare Classic (NDEF cannot be read without keys)
 - NFC Forum Type 4 / DESFire / JavaCard
 - nested or chunked NDEF messages
-- writing NDEF data
+- permanently locking tags
 
 Limits: up to 1008 bytes and a 2-second timeout per tag. NDEF errors do not block a scan; they appear in `ndef_error`.
+
+**Writing NDEF:** the `nfc_reader_i2c.write_tag` service builds an NDEF message from a text and/or URI record, checks the capacity from the capability container, and writes it page by page starting at page 4. Afterwards the integration reads the pages back and compares them; only then does the write count as successful.
 
 Values: `unsupported_tag_type`, `no_ndef`, `invalid_cc`, `unsupported_cc_version`, `read_protected`, `cc_truncated`, `tlv_truncated`, `record_truncated`, `chunked_not_supported`, `uri_prefix_invalid`, `text_truncated`, `uri_truncated`, `timeout`, `read_error`.
 
@@ -1203,6 +1241,7 @@ custom_components/nfc_reader_i2c/
   transport.py       smbus2 transport
   bridge.py          HTTP client for the bridge app and remote GPIO
   ndef.py            NDEF / Type 2 parser
+  ndef_write.py      NDEF encoding and Type 2 write planning
   tag.py             UID normalization and tag model
   presence.py        Presence and debounce
   feedback.py        GPIO patterns

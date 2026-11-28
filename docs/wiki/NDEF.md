@@ -16,7 +16,7 @@ Der Reader liest NDEF-Nachrichten von **NFC Forum Type 2**-Tags. Typische Vertre
 - Mifare Classic (NDEF ohne Schlüssel nicht lesbar)
 - NFC Forum Type 4 / DESFire / JavaCard
 - verschachtelte oder gechunkte NDEF-Nachrichten
-- Schreiben von NDEF-Daten
+- dauerhaftes Sperren (Lock) von Tags
 
 ## Grenzen
 
@@ -65,7 +65,41 @@ Bei NDEF-Problemen:
 
 ## NDEF schreiben
 
-Die Integration ist **read-only**. NDEF-Daten müssen mit einem geeigneten Tool auf den Tag geschrieben werden, bevor Home Assistant ihn liest.
+Der Dienst `nfc_reader_i2c.write_tag` schreibt eine NDEF-Nachricht auf den aufgelegten Tag.
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  text: Flurlicht
+  uri: https://example.com/flur
+  language: de
+  timeout: 10
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `text` | Optionaler Text-Record |
+| `uri` | Optionaler URI-Record |
+| `language` | Sprachcode des Text-Records, Standard `de` |
+| `tag_id` | Optional: nur diesen Tag beschreiben |
+| `timeout` | Wartezeit auf einen passenden Tag in Sekunden (1–60) |
+
+Ablauf:
+
+1. Der Dienst sucht bis `timeout` Sekunden nach einem Type-2-Tag mit passender UID.
+2. Er liest den Capability Container (Seite 3) und berechnet die nutzbare Kapazität.
+3. Passt die Nachricht nicht, bricht er mit `too_large` ab, ohne zu schreiben.
+4. Er schreibt die Seiten ab Seite 4 und liest sie anschließend zurück.
+5. Erst wenn der Rückvergleich stimmt, meldet er Erfolg und spielt das Erfolgsmuster.
+
+Der Schreibvorgang löst selbst kein Scan-Event aus: Ein gerade beschriebener Tag startet nicht sofort seine Zuordnung, sonst würde eine Automatisierung, die den Tag beschreibt, sich selbst erneut auslösen.
+
+Die Antwort enthält `tag_id`, `pages_written`, `bytes_written` und `capacity`.
+
+Schreibfehler: `no_content`, `text_empty`, `uri_empty`, `language_invalid`, `too_large`, `unsupported_tag_type`, `tag_not_found`, `tag_mismatch`, `read_protected`, `invalid_cc`, `unsupported_cc_version`, `no_ndef`, `read_error`, `write_failed`, `verify_failed`.
+
+> [!WARNING]
+> Sobald ein Tag passt, überschreibt der Dienst dessen kompletten NDEF-Bereich. Mit `tag_id` wird verhindert, dass ein versehentlich aufgelegter fremder Tag beschrieben wird.
 
 ## Nächste Schritte
 
