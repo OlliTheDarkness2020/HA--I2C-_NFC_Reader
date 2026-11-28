@@ -193,6 +193,46 @@ def test_read_mifare_page_error_status() -> None:
     assert exc_info.value.status == 0x01
 
 
+def test_write_mifare_page() -> None:
+    transport = FakeTransport(response_chunks(0x40, b"\x00\x0a"))
+
+    Pn532I2C(transport).write_mifare_page(4, b"\x01\x02\x03\x04")
+
+    assert transport.writes == [
+        Pn532I2C.encode_frame(0x40, b"\x01\xa2\x04\x01\x02\x03\x04")
+    ]
+
+
+def test_write_mifare_page_rejects_wrong_length() -> None:
+    with pytest.raises(ValueError):
+        Pn532I2C(FakeTransport([])).write_mifare_page(4, b"\x01\x02\x03")
+
+
+def test_write_mifare_page_nak() -> None:
+    transport = FakeTransport(response_chunks(0x40, b"\x00\x01"))
+
+    with pytest.raises(Pn532CommandError) as exc_info:
+        Pn532I2C(transport).write_mifare_page(4, b"\x00\x00\x00\x00")
+
+    assert exc_info.value.status == 0x01
+
+
+def test_write_mifare_page_error_status() -> None:
+    transport = FakeTransport(response_chunks(0x40, b"\x01\x0a"))
+
+    with pytest.raises(Pn532CommandError) as exc_info:
+        Pn532I2C(transport).write_mifare_page(4, b"\x00\x00\x00\x00")
+
+    assert exc_info.value.status == 0x01
+
+
+def test_write_mifare_page_short_response() -> None:
+    transport = FakeTransport(response_chunks(0x40, b"\x00"))
+
+    with pytest.raises(Pn532FrameError, match="acknowledgement"):
+        Pn532I2C(transport).write_mifare_page(4, b"\x00\x00\x00\x00")
+
+
 def test_write_gpio() -> None:
     transport = FakeTransport(response_chunks(0x0E, b"\x00"))
 

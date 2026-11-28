@@ -2,7 +2,7 @@
 
 The implementation only uses the commands needed by this integration:
 firmware version, SAM configuration, passive target polling, MiFare page
-reads and GPIO writes. It deliberately has no dependency on Home Assistant
+reads and writes and GPIO writes. It deliberately has no dependency on Home Assistant
 so the framing and parsing logic can be unit tested.
 """
 
@@ -33,6 +33,11 @@ CMD_IN_DATA_EXCHANGE: Final = 0x40
 CMD_IN_LIST_PASSIVE_TARGET: Final = 0x4A
 CMD_RF_CONFIGURATION: Final = 0x32
 CMD_WRITE_GPIO: Final = 0x0E
+
+# MiFare command bytes inside InDataExchange.
+MIFARE_CMD_WRITE: Final = 0xA2
+MIFARE_ACK: Final = 0x0A
+WRITE_PAGE_SIZE: Final = 4
 
 
 class Pn532Error(Exception):
@@ -172,6 +177,23 @@ class Pn532I2C:
         if len(data) < 17:
             raise Pn532FrameError("short MiFare read response")
         return data[1:17]
+
+    def write_mifare_page(self, page: int, data: bytes) -> None:
+        """Write four bytes to one MiFare page."""
+
+        if len(data) != WRITE_PAGE_SIZE:
+            raise ValueError("MiFare page writes take exactly 4 bytes")
+
+        payload = bytes([0x01, MIFARE_CMD_WRITE, page & 0xFF]) + bytes(data)
+        result = self._call(CMD_IN_DATA_EXCHANGE, payload)
+        if not result:
+            raise Pn532FrameError("empty MiFare write response")
+        if result[0] != 0x00:
+            raise Pn532CommandError(CMD_IN_DATA_EXCHANGE, result[0])
+        if len(result) < 2:
+            raise Pn532FrameError("short MiFare write acknowledgement")
+        if result[1] != MIFARE_ACK:
+            raise Pn532CommandError(CMD_IN_DATA_EXCHANGE, result[1])
 
     def write_gpio(self, p3: int, p7: int = 0, i0i1: int = 0) -> None:
         """Write the PN532 P3/P7 GPIO ports."""
