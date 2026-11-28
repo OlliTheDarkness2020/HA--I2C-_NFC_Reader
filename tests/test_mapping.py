@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+import sys
+import types
 from typing import Any
+
+import pytest
 
 from custom_components.nfc_reader_i2c.const import (
     CONF_ACTIONS,
@@ -13,6 +19,7 @@ from custom_components.nfc_reader_i2c.const import (
     SUBTYPE_MAPPING,
 )
 from custom_components.nfc_reader_i2c.mapping import (
+    async_run_mapping,
     build_action_variables,
     find_mapping,
     mapping_matches,
@@ -159,3 +166,84 @@ def test_build_action_variables_without_mapping_or_ndef() -> None:
     assert variables["ndef_text"] is None
     assert variables["ndef_records"] == []
     assert variables["ndef_error"] is None
+
+
+def test_async_run_mapping_uses_scoped_variables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Mapping actions must receive Home Assistant script run variables."""
+
+    captured: dict[str, Any] = {}
+
+    class FakeContext:
+        pass
+
+    class FakeScriptRunVariables(dict[str, Any]):
+        @property
+        def non_parallel_scope(self) -> Mapping[str, Any]:
+            return self
+
+        @classmethod
+        def create_top_level(
+            cls, initial_data: Mapping[str, Any]
+        ) -> FakeScriptRunVariables:
+            return cls(initial_data)
+
+    class FakeScript:
+        def __init__(
+            self,
+            hass: Any,
+            actions: list[dict[str, Any]],
+            name: str,
+            domain: str,
+            *,
+            top_level: bool = True,
+        ) -> None:
+            captured["actions"] = actions
+            captured["name"] = name
+            captured["top_level"] = top_level
+
+        async def async_run(
+            self,
+            *,
+            run_variables: FakeScriptRunVariables,
+            context: FakeContext,
+        ) -> None:
+            captured["run_variables"] = run_variables
+            captured["context"] = context
+
+    homeassistant = types.ModuleType("homeassistant")
+    homeassistant.__path__ = []  # type: ignore[attr-defined]
+    helpers = types.ModuleType("homeassistant.helpers")
+    helpers.__path__ = []  # type: ignore[attr-defined]
+    core = types.ModuleType("homeassistant.core")
+    core.Context = FakeContext  # type: ignore[attr-defined]
+    script = types.ModuleType("homeassistant.helpers.script")
+    script.Script = FakeScript  # type: ignore[attr-defined]
+    script_variables = types.ModuleType("homeassistant.helpers.script_variables")
+    script_variables.ScriptRunVariables = FakeScriptRunVariables  # type: ignore[attr-defined]
+
+    for module_name, module in (
+        ("homeassistant", homeassistant),
+        ("homeassistant.helpers", helpers),
+        ("homeassistant.core", core),
+        ("homeassistant.helpers.script", script),
+        ("homeassistant.helpers.script_variables", script_variables),
+    ):
+        monkeypatch.setitem(sys.modules, module_name, module)
+
+    asyncio.run(
+        async_run_mapping(
+            object(),
+            make_mapping(),
+            {"tag_id": "04:A2:B3:C4", "uid": "04A2B3C4"},
+        )
+    )
+
+    assert captured["top_level"] is False
+    assert captured["actions"] == [{"action": "light.turn_on"}]
+    run_variables = captured["run_variables"]
+    assert isinstance(run_variables, FakeScriptRunVariables)
+    assert run_variables["tag_id"] == "04:A2:B3:C4"
+    assert run_variables["context"] is captured["context"]
+    assert run_variables.non_parallel_scope["uid"] == "04A2B3C4"

@@ -90,7 +90,9 @@ async def async_run_mapping(
 
     from homeassistant.core import Context
     from homeassistant.helpers.script import Script
+    from homeassistant.helpers.script_variables import ScriptRunVariables
 
+    context = Context()
     script = Script(
         hass,
         actions,
@@ -98,4 +100,7 @@ async def async_run_mapping(
         DOMAIN,
         top_level=False,
     )
-    await script.async_run(run_variables=variables, context=Context())
+    # Non-top-level scripts expect an already scoped run-variable container.
+    run_variables = ScriptRunVariables.create_top_level(variables)
+    run_variables["context"] = context
+    await script.async_run(run_variables=run_variables, context=context)
