@@ -835,6 +835,10 @@ Install this before setting up the integration on Home Assistant OS:
 1. Open **Settings → Apps → Install app**.
 2. Three-dot menu → **Repositories** → add `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader`.
 3. Install and start **NFC Reader (I2C) Bridge**.
+
+   > [!TIP]
+   > If the bridge app is not listed, reload the repositories in the **App Store** or restart Home Assistant.
+
 4. Under **Configuration**, select the I2C device (`/dev/i2c-1`), address (`36`), and GPIO device (`/dev/gpiochip0`; Pi 5 often `/dev/gpiochip4`).
 5. The integration normally discovers the bridge app automatically. Otherwise choose **HAOS app bridge** and enter the bridge app URL, for example `http://nfc-reader-i2c-bridge:8765`.
 

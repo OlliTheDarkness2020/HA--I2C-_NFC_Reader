@@ -48,6 +48,10 @@ Unter **Home Assistant OS** kann der Core-Container `/dev/i2c-1` normalerweise n
 1. **Einstellungen → Apps → App installieren** öffnen.
 2. Drei-Punkte-Menü → **Repositories** → `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` hinzufügen.
 3. **NFC Reader (I2C) Bridge** installieren.
+
+   > [!TIP]
+   > Wird die Bridge-App nicht angezeigt, im App Store die Repositories neu laden oder Home Assistant neu starten.
+
 4. Unter **Konfiguration** I2C-Gerät, Adresse und GPIO-Gerät auswählen.
 5. Bridge-App starten und in der Integration **HAOS-App-Bridge** wählen oder den erkannten Eintrag bestätigen.
 
