@@ -36,6 +36,10 @@ Geräte-Dropdown auswählen kann.
 2. Drei-Punkte-Menü → **Repositories** → Repository-URL
    `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` hinzufügen.
 3. **NFC Reader (I2C) Bridge** installieren.
+
+   > [!TIP]
+   > Wird die App nicht angezeigt, im App Store die Repository-Liste neu laden oder Home Assistant neu starten.
+
 4. Unter **Konfiguration** das I2C-Gerät (`/dev/i2c-1`), die Adresse (`36`)
    und das GPIO-Gerät (`/dev/gpiochip0`) auswählen.
 5. Bridge-App starten. Sie meldet sich bei der Integration automatisch an.

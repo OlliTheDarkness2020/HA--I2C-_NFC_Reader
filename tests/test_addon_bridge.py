@@ -153,7 +153,7 @@ def test_health_and_i2c_endpoints(live_bridge: Any) -> None:
     assert health == {
         "ok": True,
         "api": 1,
-        "version": "0.2.0",
+        "version": "0.2.1",
         "bus": 1,
         "address": 36,
         "gpio_chip": 0,

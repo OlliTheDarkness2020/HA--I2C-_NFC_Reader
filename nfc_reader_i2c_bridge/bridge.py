@@ -23,7 +23,7 @@ import smbus2
 
 from gpio_backend import GpioError, LinuxGpioOutput
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 API_VERSION = 1
 PORT = 8765
 MAX_BODY = 8192

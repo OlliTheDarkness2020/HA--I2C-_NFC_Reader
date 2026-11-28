@@ -1,5 +1,5 @@
 name: "NFC Reader (I2C) Bridge"
-version: "0.2.0"
+version: "0.2.1"
 slug: "nfc_reader_i2c_bridge"
 description: "Local I2C and GPIO bridge for the NFC Reader (I2C) integration"
 url: "https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader"
@@ -17,7 +17,7 @@ options:
   address: 36
   gpio_device: /dev/gpiochip0
 schema:
-  device: "device(subsystem=i2c)"
+  device: "device"
   address: "int(8,119)"
   gpio_device: "device(subsystem=gpio)"
 apparmor: true
