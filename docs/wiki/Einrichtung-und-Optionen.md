@@ -1,0 +1,88 @@
+# Einrichtung und Optionen
+
+Die Einrichtung legt den Reader an; die Optionen steuern das laufende Verhalten. Änderungen an den Optionen greifen sofort, ohne Neustart oder Reload.
+
+## Optionen öffnen
+
+**Einstellungen → Geräte & Dienste → NFC Reader (I2C) → Konfigurieren**.
+
+## Übersicht
+
+| Option | Standard | Werte | Wirkung |
+|---|---|---|---|
+| Debug-Modus | aus | an/aus | Zeigt Rohdaten; deaktiviert Zuordnungen, Events und Feedback |
+| NDEF lesen | an | an/aus | Liest NDEF-Nachrichten von Type-2-Tags |
+| Entprellzeit | `2,0 s` | 0–30 s, Schritt 0,5 s | Mindestabstand für denselben Tag |
+| Rückmeldung | aus | an/aus | Aktiviert Buzzer/LED-Muster |
+| GPIO-Controller | `PN532` | `PN532`, `Raspberry Pi` | Quelle der Feedback-Pins |
+| Buzzer-Pin | `keiner` | `P32`, `P34`, `GPIO4`–`GPIO27` | Pin für Buzzer |
+| LED-Pin | `keiner` | `P32`, `P34`, `GPIO4`–`GPIO27` | Pin für LED |
+| Pi-GPIO-Chip | `0` | 0–7 | `/dev/gpiochipN` im Direct-Modus |
+| Active Low | aus | an/aus | Invertiert die Ausgangspegel |
+| Erfolgs-Pulse | `1` | 0–5 | Muster nach ausgeführter Zuordnung |
+| Unbekannt-Pulse | `2` | 0–5 | Muster ohne passende Zuordnung |
+| Fehler-Pulse | `3` | 0–5 | Muster bei fehlgeschlagener Aktion |
+| Pulsdauer | `80 ms` | 20–1000 ms | Länge eines Pulses |
+| Pause | `80 ms` | 20–1000 ms | Pause zwischen Pulsen |
+
+## Debug-Modus
+
+Der Debug-Modus ist für die Inbetriebnahme gedacht:
+
+- Polling und NDEF-Lesen laufen weiter.
+- **Letzter Tag** wird aktualisiert und erhält `debug`, `uid_bytes` und `ndef_raw`.
+- Es werden **keine** Zuordnungen ausgeführt.
+- Es werden **keine** Bus- oder Event-Entitäten-Events ausgelöst.
+- Es wird **kein** Feedback gespielt.
+- Es werden **keine** Home-Assistant-Tag-Registry-Einträge angelegt.
+
+Ablauf: Debug aktivieren → Tag auflegen → UID ablesen → Debug deaktivieren → Zuordnung anlegen.
+
+## NDEF-Lesen
+
+Ist NDEF deaktiviert, werden keine NDEF-Daten gelesen. Zuordnungen mit NDEF-Filter können dann nicht matchen; Zuordnungen ohne Filter funktionieren weiter.
+
+NDEF-Fehler blockieren den Scan nicht. Sie stehen im Attribut `ndef_error`. Details: [NDEF](NDEF.md).
+
+## Entprellung
+
+Solange derselbe Tag auf dem Leser bleibt, wird er nicht erneut ausgelöst. Erst nach Entfernen, erneutem Auflegen und Ablauf der Entprellzeit startet er wieder.
+
+| Ziel | Einstellung |
+|---|---|
+| Ruhiger Betrieb, versehentliche Doppelauslösung vermeiden | `2,0 s` oder höher |
+| Schnelle Wiederholung | niedriger, z. B. `0,5 s` |
+| Tag soll nur einmal reagieren | hoch, z. B. `10 s` |
+
+## Feedback
+
+| Controller | Pins | Voraussetzung |
+|---|---|---|
+| `PN532` | `P32`/`P34` | PN532-GPIOs; P32 ggf. REQ/Wakeup |
+| `Raspberry Pi` | `GPIO4`–`GPIO27` | Zugriff auf `/dev/gpiochipN` |
+
+Im Bridge-Modus wählt das Add-on den GPIO-Chip; die Option **Pi-GPIO-Chip** wird dort ignoriert. Die Integration sendet logische Pegel.
+
+Muster:
+
+| Ereignis | Standard |
+|---|---|
+| Zuordnung ausgeführt | 1 Puls |
+| Keine Zuordnung | 2 Pulse |
+| Aktion fehlgeschlagen | 3 Pulse |
+
+Der Button **Signal testen** und der Dienst `homeassy_nfc.beep` verwenden das Erfolgsmuster. Ohne aktivierte Rückmeldung oder ohne Pin ist beides ein No-op.
+
+## Direct I2C vs. Bridge
+
+| Einstellung | Direct I2C | Bridge |
+|---|---|---|
+| Bus/Adresse | in der Integration | im Add-on |
+| Pi-GPIO-Chip | in der Integration | im Add-on |
+| Feedback-Pins | in der Integration | in der Integration, Ausführung im Add-on |
+
+## Nächste Schritte
+
+- [Tag-Zuordnungen](Tag-Zuordnungen.md)
+- [Entitäten, Events und Dienste](Entitaeten-Events-und-Dienste.md)
+- [Fehlerbehebung](Fehlerbehebung.md)

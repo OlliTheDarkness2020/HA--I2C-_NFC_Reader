@@ -1,0 +1,19 @@
+#include <tunables/global>
+
+profile homeassy_nfc_bridge flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+
+  network inet stream,
+  network inet6 stream,
+
+  /app/** r,
+  /data/** rw,
+  /dev/i2c-* rw,
+  /dev/gpiochip* rw,
+  /proc/** r,
+  /sys/devices/** r,
+  /tmp/** rw,
+  /run/** rw,
+}

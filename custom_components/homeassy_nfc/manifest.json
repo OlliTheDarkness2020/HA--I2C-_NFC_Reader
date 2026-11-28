@@ -1,0 +1,13 @@
+{
+  "domain": "homeassy_nfc",
+  "name": "NFC Reader (I2C)",
+  "after_dependencies": ["hassio"],
+  "codeowners": ["@OlliTheDarkness2020"],
+  "config_flow": true,
+  "documentation": "https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader/issues",
+  "requirements": ["smbus2==0.6.1"],
+  "version": "0.3.0"
+}

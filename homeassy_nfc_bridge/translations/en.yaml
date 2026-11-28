@@ -1,0 +1,16 @@
+configuration:
+  device:
+    name: I2C device
+    description: >-
+      I2C bus device for the PN532, usually /dev/i2c-1. Select the device
+      as an I2C device in the add-on configuration.
+  address:
+    name: I2C address
+    description: >-
+      7-bit address of the PN532 in decimal form. The default 0x24 equals
+      36.
+  gpio_device:
+    name: GPIO device
+    description: >-
+      GPIO character device for Raspberry Pi feedback, usually
+      /dev/gpiochip0 (Raspberry Pi 4) or /dev/gpiochip4 (Raspberry Pi 5).

@@ -1,0 +1,590 @@
+"""Config, options and mapping subentry flows."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+import probatio
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    OptionsFlow,
+    SubentryFlowResult,
+)
+from homeassistant.core import callback
+from homeassistant.helpers.service_info.hassio import HassioServiceInfo
+from homeassistant.helpers.selector import (
+    ActionSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .const import (
+    CONF_ACTIONS,
+    CONF_ACTIVE_LOW,
+    CONF_ADDRESS,
+    CONF_BEEP_DURATION,
+    CONF_BEEP_PAUSE,
+    CONF_BRIDGE_URL,
+    CONF_BUS,
+    CONF_BUZZER_PIN,
+    CONF_CONNECTION,
+    CONF_DEBOUNCE,
+    CONF_DEBUG,
+    CONF_ENABLED,
+    CONF_ERROR_BEEPS,
+    CONF_FEEDBACK_CONTROLLER,
+    CONF_FEEDBACK_ENABLED,
+    CONF_LED_PIN,
+    CONF_NDEF_FILTER,
+    CONF_PI_GPIOCHIP,
+    CONF_READ_NDEF,
+    CONF_SUCCESS_BEEPS,
+    CONF_TAG_ID,
+    CONF_UNKNOWN_BEEPS,
+    CONNECTION_BRIDGE,
+    CONNECTION_DIRECT,
+    CONTROLLER_PN532,
+    CONTROLLER_RASPBERRY_PI,
+    DEFAULT_ADDRESS,
+    DEFAULT_BRIDGE_PORT,
+    DEFAULT_BUS,
+    DEFAULT_FEEDBACK_CONTROLLER,
+    DEFAULT_PI_GPIOCHIP,
+    DEFAULT_TITLE,
+    DOMAIN,
+    PI_PIN_OPTIONS,
+    PIN_NONE,
+    PIN_P32,
+    PIN_P34,
+    ReaderOptions,
+    SUBTYPE_MAPPING,
+)
+from .bridge import (
+    BridgeError,
+    BridgeTransport,
+    bridge_unique_id,
+    normalize_bridge_url,
+)
+from .pn532 import Pn532Error, Pn532I2C
+from .tag import InvalidUidError, format_uid, normalize_uid
+from .transport import SmbusTransport
+
+BUS_SELECTOR = NumberSelector(
+    NumberSelectorConfig(min=0, max=10, step=1, mode=NumberSelectorMode.BOX)
+)
+ADDRESS_SELECTOR = NumberSelector(
+    NumberSelectorConfig(min=8, max=119, step=1, mode=NumberSelectorMode.BOX)
+)
+DEBOUNCE_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=0,
+        max=30,
+        step=0.5,
+        mode=NumberSelectorMode.BOX,
+        unit_of_measurement="s",
+    )
+)
+COUNT_SELECTOR = NumberSelector(
+    NumberSelectorConfig(min=0, max=5, step=1, mode=NumberSelectorMode.BOX)
+)
+DURATION_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=20,
+        max=1000,
+        step=10,
+        mode=NumberSelectorMode.BOX,
+        unit_of_measurement="ms",
+    )
+)
+PIN_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[
+            SelectOptionDict(value=PIN_NONE, label="–"),
+            SelectOptionDict(value=PIN_P32, label="P32 (PN532)"),
+            SelectOptionDict(value=PIN_P34, label="P34 (PN532)"),
+            *[
+                SelectOptionDict(value=pin, label=f"{pin} (Raspberry Pi)")
+                for pin in PI_PIN_OPTIONS
+            ],
+        ]
+    )
+)
+
+FEEDBACK_CONTROLLER_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[
+            SelectOptionDict(
+                value=CONTROLLER_PN532,
+                label="PN532 (P32/P34)",
+            ),
+            SelectOptionDict(
+                value=CONTROLLER_RASPBERRY_PI,
+                label="Raspberry Pi (BCM)",
+            ),
+        ]
+    )
+)
+
+PI_GPIOCHIP_SELECTOR = NumberSelector(
+    NumberSelectorConfig(min=0, max=7, step=1, mode=NumberSelectorMode.BOX)
+)
+
+CONNECTION_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[
+            SelectOptionDict(
+                value=CONNECTION_DIRECT,
+                label="Direct I2C",
+            ),
+            SelectOptionDict(
+                value=CONNECTION_BRIDGE,
+                label="HAOS add-on bridge",
+            ),
+        ]
+    )
+)
+
+CONNECTION_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(
+            CONF_CONNECTION,
+            default=CONNECTION_DIRECT,
+        ): CONNECTION_SELECTOR,
+    }
+)
+
+DIRECT_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_BUS, default=DEFAULT_BUS): BUS_SELECTOR,
+        probatio.Required(CONF_ADDRESS, default=DEFAULT_ADDRESS): ADDRESS_SELECTOR,
+    }
+)
+
+BRIDGE_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_BRIDGE_URL): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.URL)
+        ),
+    }
+)
+
+OPTIONS_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_DEBUG, default=False): bool,
+        probatio.Required(CONF_READ_NDEF, default=True): bool,
+        probatio.Required(CONF_DEBOUNCE, default=2.0): DEBOUNCE_SELECTOR,
+        probatio.Required(CONF_FEEDBACK_ENABLED, default=False): bool,
+        probatio.Required(
+            CONF_FEEDBACK_CONTROLLER,
+            default=DEFAULT_FEEDBACK_CONTROLLER,
+        ): FEEDBACK_CONTROLLER_SELECTOR,
+        probatio.Required(
+            CONF_PI_GPIOCHIP,
+            default=DEFAULT_PI_GPIOCHIP,
+        ): PI_GPIOCHIP_SELECTOR,
+        probatio.Required(CONF_BUZZER_PIN, default=PIN_NONE): PIN_SELECTOR,
+        probatio.Required(CONF_LED_PIN, default=PIN_NONE): PIN_SELECTOR,
+        probatio.Required(CONF_ACTIVE_LOW, default=False): bool,
+        probatio.Required(CONF_SUCCESS_BEEPS, default=1): COUNT_SELECTOR,
+        probatio.Required(CONF_UNKNOWN_BEEPS, default=2): COUNT_SELECTOR,
+        probatio.Required(CONF_ERROR_BEEPS, default=3): COUNT_SELECTOR,
+        probatio.Required(CONF_BEEP_DURATION, default=80): DURATION_SELECTOR,
+        probatio.Required(CONF_BEEP_PAUSE, default=80): DURATION_SELECTOR,
+    }
+)
+
+
+def probe_pn532(bus: int, address: int) -> tuple[int, int, int, int]:
+    """Open the bus and read the firmware version."""
+
+    transport = SmbusTransport(bus, address)
+    try:
+        transport.open()
+        return Pn532I2C(transport).get_firmware_version()
+    finally:
+        transport.close()
+
+
+def probe_bridge(url: str) -> tuple[int, int, int, int]:
+    """Open the bridge and read the PN532 firmware version."""
+
+    transport = BridgeTransport(url)
+    try:
+        transport.open()
+        return Pn532I2C(transport).get_firmware_version()
+    finally:
+        transport.close()
+
+
+def _probe_error(err: Exception) -> str:
+    """Translate a connection error into a form error key."""
+
+    if isinstance(err, BridgeError):
+        return "bridge_cannot_connect"
+    if isinstance(err, FileNotFoundError):
+        return "bus_not_found"
+    if isinstance(err, PermissionError):
+        return "permission_denied"
+    return "cannot_connect"
+
+
+def _feedback_pin_error(user_input: Mapping[str, Any]) -> str | None:
+    """Validate that the selected pins belong to the selected controller."""
+
+    controller = str(
+        user_input.get(CONF_FEEDBACK_CONTROLLER, DEFAULT_FEEDBACK_CONTROLLER)
+    )
+    for key in (CONF_BUZZER_PIN, CONF_LED_PIN):
+        pin = str(user_input.get(key, PIN_NONE))
+        if pin == PIN_NONE:
+            continue
+        if controller == CONTROLLER_PN532 and pin not in (PIN_P32, PIN_P34):
+            return "wrong_controller_pin"
+        if controller == CONTROLLER_RASPBERRY_PI and pin not in PI_PIN_OPTIONS:
+            return "wrong_controller_pin"
+    return None
+
+
+class HomeAssyNfcConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up one PN532 reader."""
+
+    VERSION = 1
+
+    async def async_step_user(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Choose between direct I2C and the HAOS bridge add-on."""
+
+        if user_input is not None:
+            connection = str(
+                user_input.get(CONF_CONNECTION, CONNECTION_DIRECT)
+            )
+            if connection == CONNECTION_BRIDGE:
+                return await self.async_step_bridge()
+            return await self.async_step_direct()
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=CONNECTION_SCHEMA,
+        )
+
+    async def async_step_direct(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Set up a direct I2C connection."""
+
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            bus = int(user_input[CONF_BUS])
+            address = int(user_input[CONF_ADDRESS])
+            await self.async_set_unique_id(f"pn532_{bus}_{address}")
+            self._abort_if_unique_id_configured()
+
+            try:
+                await self.hass.async_add_executor_job(
+                    probe_pn532,
+                    bus,
+                    address,
+                )
+            except (OSError, Pn532Error) as err:
+                errors["base"] = _probe_error(err)
+            else:
+                return self.async_create_entry(
+                    title=DEFAULT_TITLE,
+                    data={
+                        CONF_CONNECTION: CONNECTION_DIRECT,
+                        CONF_BUS: bus,
+                        CONF_ADDRESS: address,
+                    },
+                )
+
+        return self.async_show_form(
+            step_id="direct",
+            data_schema=DIRECT_SCHEMA,
+            errors=errors,
+        )
+
+    async def async_step_bridge(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Set up the HAOS bridge add-on by URL."""
+
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            try:
+                url = normalize_bridge_url(str(user_input[CONF_BRIDGE_URL]))
+            except ValueError:
+                errors["base"] = "invalid_bridge_url"
+            else:
+                await self.async_set_unique_id(bridge_unique_id(url))
+                self._abort_if_unique_id_configured()
+                try:
+                    await self.hass.async_add_executor_job(probe_bridge, url)
+                except (OSError, Pn532Error) as err:
+                    errors["base"] = _probe_error(err)
+                except ValueError:
+                    errors["base"] = "invalid_bridge_url"
+                else:
+                    return self.async_create_entry(
+                        title=DEFAULT_TITLE,
+                        data={
+                            CONF_CONNECTION: CONNECTION_BRIDGE,
+                            CONF_BRIDGE_URL: url,
+                        },
+                    )
+
+        return self.async_show_form(
+            step_id="bridge",
+            data_schema=BRIDGE_SCHEMA,
+            errors=errors,
+        )
+
+    async def async_step_hassio(
+        self,
+        discovery_info: HassioServiceInfo,
+    ) -> ConfigFlowResult:
+        """Handle discovery from the bridge add-on."""
+
+        try:
+            host = str(discovery_info.config["host"]).strip()
+            port = int(discovery_info.config.get("port", DEFAULT_BRIDGE_PORT))
+            url = normalize_bridge_url(f"http://{host}:{port}")
+        except (KeyError, TypeError, ValueError):
+            return self.async_abort(reason="invalid_discovery")
+
+        self._discovered_url = url
+        await self.async_set_unique_id(bridge_unique_id(url))
+        self._abort_if_unique_id_configured()
+        return await self.async_step_hassio_confirm()
+
+    async def async_step_hassio_confirm(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Confirm a discovered bridge before creating the entry."""
+
+        url = getattr(self, "_discovered_url", None)
+        if url is None:
+            return self.async_abort(reason="invalid_discovery")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                await self.hass.async_add_executor_job(probe_bridge, url)
+            except (OSError, Pn532Error) as err:
+                errors["base"] = _probe_error(err)
+            except ValueError:
+                errors["base"] = "invalid_bridge_url"
+            else:
+                return self.async_create_entry(
+                    title=DEFAULT_TITLE,
+                    data={
+                        CONF_CONNECTION: CONNECTION_BRIDGE,
+                        CONF_BRIDGE_URL: url,
+                    },
+                )
+
+        return self.async_show_form(
+            step_id="hassio_confirm",
+            description_placeholders={"url": url},
+            errors=errors,
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(_config_entry: ConfigEntry) -> HomeAssyNfcOptionsFlow:
+        """Return the options flow."""
+
+        return HomeAssyNfcOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls,
+        config_entry: ConfigEntry,
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Return the supported mapping subentry type."""
+
+        return {SUBTYPE_MAPPING: MappingSubentryFlow}
+
+
+class HomeAssyNfcOptionsFlow(OptionsFlow):
+    """Live-editable options."""
+
+    async def async_step_init(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Handle the options form."""
+
+        if user_input is not None:
+            if (error := _feedback_pin_error(user_input)) is not None:
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self.add_suggested_values_to_schema(
+                        OPTIONS_SCHEMA,
+                        user_input,
+                    ),
+                    errors={"base": error},
+                )
+            return self.async_create_entry(data=user_input)
+
+        options = ReaderOptions.from_mapping(self.config_entry.options)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA,
+                options.as_mapping(),
+            ),
+        )
+
+
+class MappingSubentryFlow(ConfigSubentryFlow):
+    """Add or edit a tag-to-action mapping."""
+
+    def _schema(
+        self,
+        manager: Any | None,
+        *,
+        include_tag: bool,
+    ) -> probatio.Schema:
+        """Build the mapping form schema."""
+
+        fields: dict[Any, Any] = {}
+
+        if include_tag:
+            recent = manager.recent_uids if manager is not None else []
+            if recent:
+                fields[probatio.Required(CONF_TAG_ID)] = SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(value=uid, label=format_uid(uid))
+                            for uid in recent
+                        ],
+                        custom_value=True,
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                )
+            else:
+                fields[probatio.Required(CONF_TAG_ID)] = TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                )
+
+        fields[probatio.Required(CONF_ACTIONS)] = ActionSelector()
+        fields[probatio.Optional(CONF_NDEF_FILTER, default="")] = TextSelector(
+            TextSelectorConfig(type=TextSelectorType.TEXT)
+        )
+        fields[probatio.Required(CONF_ENABLED, default=True)] = bool
+        return probatio.Schema(fields)
+
+    async def async_step_user(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> SubentryFlowResult:
+        """Add a mapping."""
+
+        entry = self._get_entry()
+        manager = getattr(getattr(entry, "runtime_data", None), "manager", None)
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            try:
+                uid = normalize_uid(str(user_input.get(CONF_TAG_ID, "")))
+            except (InvalidUidError, ValueError):
+                errors["base"] = "invalid_tag_id"
+            else:
+                actions = user_input.get(CONF_ACTIONS) or []
+                if not isinstance(actions, list) or not actions:
+                    errors["base"] = "no_actions"
+                elif any(
+                    subentry.unique_id == uid
+                    for subentry in entry.get_subentries_of_type(SUBTYPE_MAPPING)
+                ):
+                    errors["base"] = "already_configured"
+                else:
+                    return self.async_create_entry(
+                        title=format_uid(uid),
+                        data={
+                            CONF_TAG_ID: uid,
+                            CONF_ACTIONS: actions,
+                            CONF_NDEF_FILTER: str(
+                                user_input.get(CONF_NDEF_FILTER, "") or ""
+                            ).strip(),
+                            CONF_ENABLED: bool(user_input.get(CONF_ENABLED, True)),
+                        },
+                        unique_id=uid,
+                    )
+
+        suggested: dict[str, Any] = {}
+        if manager is not None and manager.recent_uids:
+            suggested[CONF_TAG_ID] = manager.recent_uids[0]
+
+        schema = self._schema(manager, include_tag=True)
+        if suggested:
+            schema = self.add_suggested_values_to_schema(schema, suggested)
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=schema,
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> SubentryFlowResult:
+        """Edit an existing mapping; the tag UID is intentionally immutable."""
+
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        manager = getattr(getattr(entry, "runtime_data", None), "manager", None)
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            actions = user_input.get(CONF_ACTIONS) or []
+            if not isinstance(actions, list) or not actions:
+                errors["base"] = "no_actions"
+            else:
+                return self.async_update_and_abort(
+                    entry,
+                    subentry,
+                    data_updates={
+                        CONF_ACTIONS: actions,
+                        CONF_NDEF_FILTER: str(
+                            user_input.get(CONF_NDEF_FILTER, "") or ""
+                        ).strip(),
+                        CONF_ENABLED: bool(user_input.get(CONF_ENABLED, True)),
+                    },
+                )
+
+        schema = self._schema(manager, include_tag=False)
+        schema = self.add_suggested_values_to_schema(
+            schema,
+            {
+                CONF_ACTIONS: subentry.data.get(CONF_ACTIONS, []),
+                CONF_NDEF_FILTER: subentry.data.get(CONF_NDEF_FILTER, ""),
+                CONF_ENABLED: subentry.data.get(CONF_ENABLED, True),
+            },
+        )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=schema,
+            errors=errors,
+        )

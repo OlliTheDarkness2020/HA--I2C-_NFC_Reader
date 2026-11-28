@@ -1,0 +1,103 @@
+# Hardware
+
+## PN532 auf I2C stellen
+
+Bei den üblichen roten/gelben Modul-Boards:
+
+| Schalter | Stellung für I2C |
+|---|---|
+| `SEL0` | `1` (ON) |
+| `SEL1` | `0` (OFF) |
+
+Manche Boards beschriften den Modus direkt mit `I2C`. Im Zweifel die Platine prüfen.
+
+## Verkabelung am Raspberry Pi
+
+Die Belegung gilt für den 40-Pin-Header von Raspberry Pi 4 und 5:
+
+| PN532 | Raspberry Pi | Physischer Pin |
+|---|---|---|
+| `VCC` | `3V3` | 1 |
+| `GND` | `GND` | 6 |
+| `SDA` | `GPIO2 (SDA)` | 3 |
+| `SCL` | `GPIO3 (SCL)` | 5 |
+
+> [!WARNING]
+> Den PN532 mit **3,3 V** versorgen. Keine 5 V an die Logikpins anlegen. Einige Module haben einen Regler und vertragen 5 V an VCC; die Logikpegel bleiben trotzdem 3,3 V. Im Zweifel das Datenblatt prüfen. Eine gemeinsame Masse ist erforderlich.
+
+Viele Module haben bereits Pull-ups. Bei langen Leitungen oder mehreren Teilnehmern die Buslast prüfen.
+
+## I2C aktivieren
+
+### Home Assistant OS
+
+Auf der Boot-Partition in `config.txt` ergänzen:
+
+```ini
+# config.txt
+dtparam=i2c_arm=on
+```
+
+Zusätzlich `i2c-dev` laden, z. B. über `CONFIG/modules/i2c-dev` auf der Boot-Partition oder `/etc/modules-load.d/i2c-dev.conf`. Danach neu starten.
+
+### Raspberry Pi OS / Supervised
+
+```bash
+sudo raspi-config
+# Interface Options → I2C → Yes
+sudo reboot
+```
+
+Alternativ `dtparam=i2c_arm=on` in `/boot/firmware/config.txt` (älter: `/boot/config.txt`) setzen.
+
+### Prüfen
+
+```bash
+ls /dev/i2c-*
+sudo i2cdetect -y 1
+```
+
+Der Leser muss bei `24` erscheinen. Bleibt das Feld leer: Verkabelung, Strom, DIP-Schalter und I2C-Aktivierung prüfen.
+
+## Container-Zugriff
+
+Home Assistant Supervised läuft privilegiert und bindet `/dev` normalerweise ein. Test:
+
+```bash
+docker exec homeassistant python3 -c "import os; os.open('/dev/i2c-1', os.O_RDWR)"
+```
+
+Keine Ausgabe und Exit-Code 0 bedeuten Zugriff. Bei `Permission denied` das Gerät durchreichen oder privilegierten Betrieb verwenden. Unter Home Assistant OS ist die [Bridge](Add-on-Bridge.md) der bessere Weg.
+
+## GPIO-Feedback
+
+### PN532
+
+- `P32` oder `P34` als Buzzer-/LED-Pin wählen.
+- `P32` wird auf manchen Boards für REQ/Wakeup genutzt; dann `P34` verwenden.
+- Die PN532-GPIOs sind schwach; Buzzer/LED über Transistor oder Treiber betreiben.
+
+### Raspberry Pi
+
+- BCM-Pins `GPIO4`–`GPIO27` verwenden.
+- Im Direct-Modus muss `/dev/gpiochip0` (Pi 4) bzw. ggf. `gpiochip4` (Pi 5) sichtbar sein.
+- Im Bridge-Modus wählt das Add-on den Chip; die Integration sendet nur logische Pegel.
+- Bei Active-Low-Hardware die Option **Active Low** aktivieren.
+
+| Signal | PN532 | Raspberry Pi (BCM) |
+|---|---|---|
+| Buzzer | `P32`/`P34` | `GPIO4`–`GPIO27` |
+| LED | `P32`/`P34` | `GPIO4`–`GPIO27` |
+
+> [!TIP]
+> Immer gemeinsame Masse verwenden. Die GPIOs nicht direkt mit hohen Lasten belasten.
+
+## Raspberry Pi 5
+
+Das GPIO-Character-Device heißt häufig `/dev/gpiochip4` statt `/dev/gpiochip0`. Die Auswahl muss zum vorhandenen Gerät passen. Im Bridge-Modus wird der Chip im Add-on gewählt.
+
+## Nächste Schritte
+
+- [Installation](Installation.md)
+- [Einrichtung und Optionen](Einrichtung-und-Optionen.md)
+- [Fehlerbehebung](Fehlerbehebung.md)

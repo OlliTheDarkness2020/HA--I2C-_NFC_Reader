@@ -1,0 +1,184 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up the NFC Reader (I2C)",
+        "description": "Choose how the integration reaches the PN532. Use a direct I2C connection when Home Assistant runs on the same Raspberry Pi, or the HAOS add-on bridge when the reader is attached to Home Assistant OS.",
+        "data": {
+          "connection": "Connection type"
+        },
+        "data_description": {
+          "connection": "Direct I2C opens /dev/i2c-* in the Home Assistant container. The HAOS add-on bridge forwards I2C and GPIO requests to the add-on over the internal Supervisor network."
+        }
+      },
+      "direct": {
+        "title": "Direct I2C connection",
+        "description": "Connect the PN532 reader to an I2C bus. On a Raspberry Pi, bus 1 and address 0x24 (36) are typical.",
+        "data": {
+          "bus": "I2C bus",
+          "address": "I2C address (decimal)"
+        },
+        "data_description": {
+          "bus": "I2C bus number. On most Raspberry Pi models this is 1.",
+          "address": "7-bit I2C address in decimal form. The PN532 default 0x24 equals 36."
+        }
+      },
+      "bridge": {
+        "title": "HAOS add-on bridge",
+        "description": "Enter the add-on URL. With host networking disabled, use the hostname shown on the add-on page, for example http://homeassy-nfc-bridge:8765.",
+        "data": {
+          "bridge_url": "Bridge URL"
+        },
+        "data_description": {
+          "bridge_url": "HTTP address of the NFC bridge add-on. The add-on discovers itself automatically when possible; a manual URL is only needed for a custom hostname or port."
+        }
+      },
+      "hassio_confirm": {
+        "title": "Discovered NFC bridge",
+        "description": "The NFC bridge add-on was discovered at {url}. Confirm to test the connection and add the reader."
+      }
+    },
+    "error": {
+      "bus_not_found": "The I2C bus was not found. Make sure I2C is enabled and the device is visible in the Home Assistant container.",
+      "permission_denied": "Permission denied while opening the I2C device. The Home Assistant container needs access to /dev/i2c-*.",
+      "cannot_connect": "The PN532 did not respond. Check wiring, power and the I2C address.",
+      "bridge_cannot_connect": "The bridge did not respond or could not reach the PN532. Check that the add-on is running and that its I2C device and address are correct.",
+      "invalid_bridge_url": "Enter a valid http:// or https:// URL without a path, for example http://homeassy-nfc-bridge:8765."
+    },
+    "abort": {
+      "already_configured": "This reader is already configured.",
+      "invalid_discovery": "The bridge discovery message was incomplete or contained an invalid host or port."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "NFC Reader (I2C) options",
+        "description": "Changes are applied immediately; no restart is required.",
+        "data": {
+          "debug": "Debug mode",
+          "read_ndef": "Read NDEF contents",
+          "debounce_seconds": "Debounce time",
+          "feedback_enabled": "Enable feedback",
+          "feedback_controller": "GPIO controller",
+          "buzzer_pin": "Buzzer pin",
+          "led_pin": "LED pin",
+          "pi_gpiochip": "Raspberry Pi GPIO chip",
+          "active_low": "Active low outputs",
+          "success_beeps": "Success pulses",
+          "unknown_beeps": "Unknown tag pulses",
+          "error_beeps": "Error pulses",
+          "beep_duration": "Pulse duration",
+          "beep_pause": "Pause between pulses"
+        },
+        "data_description": {
+          "debug": "Log chip and NDEF data and update the sensor, but do not run mappings, fire events or play feedback.",
+          "read_ndef": "Read NDEF messages from NFC Forum Type 2 tags such as NTAG and Mifare Ultralight.",
+          "debounce_seconds": "Minimum time after the same tag was removed before it can trigger again.",
+          "feedback_enabled": "Use the selected GPIO controller for buzzer or LED feedback.",
+          "feedback_controller": "Select the controller that drives the feedback. PN532 uses its own P32/P34 pins; Raspberry Pi uses BCM GPIO lines.",
+          "buzzer_pin": "Feedback pin: P32/P34 for the PN532 or GPIO4 to GPIO27 for the Raspberry Pi. Select none to disable this output.",
+          "led_pin": "Feedback pin: P32/P34 for the PN532 or GPIO4 to GPIO27 for the Raspberry Pi. Select none to disable this output.",
+          "pi_gpiochip": "GPIO chip number for direct Raspberry Pi feedback (0 on a Raspberry Pi 4; can be 4 on a Raspberry Pi 5). It is ignored when feedback goes through the HAOS bridge.",
+          "active_low": "Invert the outputs if the buzzer or LED is active low.",
+          "success_beeps": "Number of pulses when a mapping runs.",
+          "unknown_beeps": "Number of pulses when no mapping matches.",
+          "error_beeps": "Number of pulses when an action fails.",
+          "beep_duration": "Length of each pulse in milliseconds.",
+          "beep_pause": "Pause between pulses in milliseconds."
+        }
+      }
+    },
+    "error": {
+      "wrong_controller_pin": "The selected pin does not belong to the selected GPIO controller. Choose P32/P34 for the PN532 or a GPIO pin for the Raspberry Pi."
+    }
+  },
+  "config_subentries": {
+    "mapping": {
+      "entry_type": "Tag mapping",
+      "initiate_flow": {
+        "user": "Add tag mapping",
+        "reconfigure": "Edit tag mapping"
+      },
+      "step": {
+        "user": {
+          "title": "Add tag mapping",
+          "description": "Pick a recently seen tag or enter its UID manually. The UID is stored in normalized form.",
+          "data": {
+            "tag_id": "Tag UID",
+            "actions": "Actions",
+            "ndef_filter": "NDEF filter (optional)",
+            "enabled": "Enabled"
+          },
+          "data_description": {
+            "tag_id": "UID with 8, 14 or 20 hexadecimal characters, optionally separated by colons or dashes.",
+            "actions": "Actions to run when this tag is scanned.",
+            "ndef_filter": "Only trigger if this text occurs in the NDEF text or URI.",
+            "enabled": "Disable the mapping without deleting it."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit tag mapping",
+          "description": "The tag UID cannot be changed. Create a new mapping for a different tag.",
+          "data": {
+            "actions": "Actions",
+            "ndef_filter": "NDEF filter (optional)",
+            "enabled": "Enabled"
+          },
+          "data_description": {
+            "actions": "Actions to run when this tag is scanned.",
+            "ndef_filter": "Only trigger if this text occurs in the NDEF text or URI.",
+            "enabled": "Disable the mapping without deleting it."
+          }
+        }
+      },
+      "error": {
+        "invalid_tag_id": "Invalid UID. Use 8, 14 or 20 hexadecimal characters, optionally separated by colons or dashes.",
+        "already_configured": "A mapping for this UID already exists.",
+        "no_actions": "Add at least one action."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_tag": {
+        "name": "Last tag"
+      }
+    },
+    "binary_sensor": {
+      "reader": {
+        "name": "Reader"
+      }
+    },
+    "event": {
+      "tag_scan": {
+        "name": "Tag scan",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "scanned": "Scanned",
+              "unknown_tag": "Unknown tag"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "beep_test": {
+        "name": "Test signal"
+      }
+    }
+  },
+  "services": {
+    "beep": {
+      "name": "Play feedback pattern",
+      "description": "Play a buzzer or LED pattern on the selected GPIO controller.",
+      "fields": {
+        "pattern": {
+          "name": "Pattern",
+          "description": "Which pattern to play."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+# Diagnose
+
+Die Integration kann einen JSON-Diagnosebericht erzeugen. Er ist für Fehlerberichte gedacht und bündelt den Zustand, ohne dass Optionen einzeln abgefragt werden müssen.
+
+## Herunterladen
+
+**Einstellungen → Geräte & Dienste → NFC Reader (I2C) → Diagnose** (drei Punkte) → **Diagnose herunterladen**.
+
+## Inhalt
+
+| Bereich | Inhalt |
+|---|---|
+| Eintrag | Entry-ID, Titel, Daten und Optionen |
+| Firmware | Rohdaten und Version des PN532 |
+| Verbindung | Status und letzter Fehler |
+| Letzter Scan | UID, Tag-Typ, ATQA/SAK, NDEF-Rohdaten, Fehler |
+| Letzte Zuordnung | verwendete Zuordnung |
+| UIDs | zuletzt gesehene Tags |
+| Zuordnungen | alle Zuordnungen inklusive Aktionen |
+
+## Sensible Daten
+
+> [!WARNING]
+> Die Diagnose kann Aktionen, Entitäts-IDs, Nachrichteninhalte und NDEF-Daten enthalten. Vor dem Teilen prüfen und sensible Werte entfernen.
+
+## Wann hilft sie?
+
+- Der Leser wird nicht gefunden.
+- Eine Zuordnung reagiert nicht.
+- NDEF-Daten fehlen oder sind falsch.
+- Die Bridge ist verbunden, aber der PN532 antwortet nicht.
+- Ein Fehlerbericht soll vollständige Zustandsdaten enthalten.
+
+## Debug-Modus
+
+Für NDEF- und Chip-Details zusätzlich den Debug-Modus aktivieren. Dann enthält der Sensor **Letzter Tag** `debug`, `uid_bytes` und `ndef_raw`. Der Debug-Modus führt keine Aktionen, Events oder Feedback aus.
+
+## Logs
+
+Ergänzend zu **Einstellungen → System → Protokolle** die Add-on-Protokolle prüfen, wenn die Bridge verwendet wird. Nach `homeassy_nfc` filtern.
+
+## Nächste Schritte
+
+- [Fehlerbehebung](Fehlerbehebung.md)
+- [NDEF](NDEF.md)

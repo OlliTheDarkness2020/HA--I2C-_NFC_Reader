@@ -1,0 +1,15 @@
+beep:
+  name: Play feedback pattern
+  description: Play a buzzer or LED feedback pattern on the selected GPIO controller.
+  fields:
+    pattern:
+      name: Pattern
+      description: Which pattern to play.
+      required: true
+      default: success
+      selector:
+        select:
+          options:
+            - success
+            - unknown
+            - error
