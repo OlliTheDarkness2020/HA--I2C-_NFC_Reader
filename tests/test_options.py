@@ -14,12 +14,19 @@ from custom_components.nfc_reader_i2c.const import (
     CONF_ERROR_BEEPS,
     CONF_FEEDBACK_ENABLED,
     CONF_LED_PIN,
+    CONF_LED2_PIN,
+    CONF_LED2_ROLE,
+    CONF_LED3_PIN,
+    CONF_LED3_ROLE,
     CONF_READ_NDEF,
     CONF_SUCCESS_BEEPS,
     CONF_UNKNOWN_BEEPS,
     CONTROLLER_PN532,
     CONTROLLER_RASPBERRY_PI,
+    PATTERN_ERROR,
     PIN_NONE,
+    ROLE_FAULT,
+    ROLE_NONE,
     ReaderOptions,
 )
 
@@ -35,6 +42,10 @@ def test_defaults() -> None:
     assert options.pi_gpiochip == 0
     assert options.buzzer_pin == PIN_NONE
     assert options.led_pin == PIN_NONE
+    assert options.led2_pin == PIN_NONE
+    assert options.led2_role == ROLE_NONE
+    assert options.led3_pin == PIN_NONE
+    assert options.led3_role == ROLE_NONE
     assert options.active_low is False
     assert options.success_beeps == 1
     assert options.unknown_beeps == 2
@@ -54,6 +65,10 @@ def test_values_and_clamping() -> None:
             CONF_PI_GPIOCHIP: 9,
             CONF_BUZZER_PIN: "GPIO17",
             CONF_LED_PIN: "P99",
+            CONF_LED2_PIN: "GPIO99",
+            CONF_LED2_ROLE: "blink",
+            CONF_LED3_PIN: "GPIO27",
+            CONF_LED3_ROLE: PATTERN_ERROR,
             CONF_ACTIVE_LOW: True,
             CONF_SUCCESS_BEEPS: 99,
             CONF_UNKNOWN_BEEPS: -1,
@@ -71,6 +86,10 @@ def test_values_and_clamping() -> None:
     assert options.pi_gpiochip == 7
     assert options.buzzer_pin == "GPIO17"
     assert options.led_pin == PIN_NONE
+    assert options.led2_pin == PIN_NONE
+    assert options.led2_role == ROLE_NONE
+    assert options.led3_pin == "GPIO27"
+    assert options.led3_role == PATTERN_ERROR
     assert options.active_low is True
     assert options.success_beeps == 5
     assert options.unknown_beeps == 0
@@ -128,6 +147,10 @@ def test_as_mapping_round_trip() -> None:
         pi_gpiochip=4,
         buzzer_pin="GPIO18",
         led_pin="GPIO23",
+        led2_pin="GPIO17",
+        led2_role="success",
+        led3_pin="GPIO27",
+        led3_role=ROLE_FAULT,
         active_low=True,
         success_beeps=2,
         unknown_beeps=3,

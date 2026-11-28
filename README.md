@@ -310,6 +310,10 @@ Die Optionen sind unter **Einstellungen → Geräte & Dienste → NFC Reader (I2
 | GPIO-Controller | `PN532` | `PN532` (P32/P34) oder `Raspberry Pi` (BCM-GPIO; direkt oder über die Bridge) |
 | Buzzer-Pin | `none` | `P32`/`P34` für PN532 oder `GPIO4`–`GPIO27` für Raspberry Pi |
 | LED-Pin | `none` | `P32`/`P34` für PN532 oder `GPIO4`–`GPIO27` für Raspberry Pi |
+| LED 2 – Pin | `none` | Optional: Raspberry-Pi-GPIO `GPIO4`–`GPIO27` |
+| LED 2 – Bedeutung | `none` | `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
+| LED 3 – Pin | `none` | Optional: Raspberry-Pi-GPIO `GPIO4`–`GPIO27` |
+| LED 3 – Bedeutung | `none` | `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
 | Raspberry-Pi-GPIO-Chip | `0` | `/dev/gpiochipN` für direkte Nutzung; Pi 4 = 0, Pi 5 ggf. 4. Bei der Bridge wählt die Bridge-App den Chip. |
 | Active-Low-Ausgänge | aus | Logik invertieren, wenn Buzzer/LED bei LOW aktiv sind |
 | Pulse bei Erfolg | `1` | Anzahl der Pulse nach einer ausgeführten Zuordnung (0–5) |
@@ -317,6 +321,19 @@ Die Optionen sind unter **Einstellungen → Geräte & Dienste → NFC Reader (I2
 | Pulse bei Fehler | `3` | Anzahl der Pulse, wenn eine Aktion fehlschlägt (0–5) |
 | Pulsdauer | `80 ms` | Länge eines Pulses (20–1000 ms) |
 | Pause zwischen Pulsen | `80 ms` | Pause zwischen Pulsen (20–1000 ms) |
+
+#### Zweite und dritte LED
+
+LED 2 und LED 3 sind optional. Sie hängen immer an Raspberry-Pi-GPIOs (direkt oder über die Bridge), auch wenn Buzzer und LED 1 die PN532-Pins P32/P34 nutzen. So zeigt die Störungs-LED den Zustand des Lesers auch dann an, wenn der PN532 selbst nicht antwortet.
+
+| Bedeutung | Verhalten |
+|---|---|
+| OK | Pulsmuster nach einer ausgeführten Zuordnung |
+| Unbekannter Tag | Pulsmuster, wenn keine Zuordnung passt |
+| Fehler | Pulsmuster, wenn eine Aktion fehlschlägt |
+| Störung | Dauerlicht, solange der Leser nicht erreichbar ist; aus nach der Wiederverbindung |
+
+Pulsanzahl, Pulsdauer und Pause gelten wie bei Buzzer und LED 1. Die Störungs-LED bleibt auch im Debug-Modus aktiv, weil sie den Hardwarezustand anzeigt.
 
 #### Debug-Modus
 
@@ -884,6 +901,10 @@ Open **Settings → Devices & services → NFC Reader (I2C) → Configure**. Cha
 | GPIO controller | `PN532` | `PN532` (P32/P34) or `Raspberry Pi` (BCM GPIO; direct or through the bridge) |
 | Buzzer pin | `none` | `P32`/`P34` for PN532 or `GPIO4`–`GPIO27` for Raspberry Pi |
 | LED pin | `none` | `P32`/`P34` for PN532 or `GPIO4`–`GPIO27` for Raspberry Pi |
+| LED 2 pin | `none` | Optional: Raspberry Pi GPIO `GPIO4`–`GPIO27` |
+| LED 2 meaning | `none` | `OK`, `Unknown tag`, `Error`, or `Fault` |
+| LED 3 pin | `none` | Optional: Raspberry Pi GPIO `GPIO4`–`GPIO27` |
+| LED 3 meaning | `none` | `OK`, `Unknown tag`, `Error`, or `Fault` |
 | Raspberry Pi GPIO chip | `0` | `/dev/gpiochipN` for direct use; Pi 4 = 0, Pi 5 may be 4. The bridge app selects the chip in bridge mode. |
 | Active low outputs | off | Invert the outputs for active-low hardware |
 | Success pulses | `1` | Pulses after a mapping runs (0–5) |
@@ -891,6 +912,19 @@ Open **Settings → Devices & services → NFC Reader (I2C) → Configure**. Cha
 | Error pulses | `3` | Pulses when an action fails (0–5) |
 | Pulse duration | `80 ms` | Length of each pulse (20–1000 ms) |
 | Pause between pulses | `80 ms` | Pause between pulses (20–1000 ms) |
+
+#### Second and third LED
+
+LED 2 and LED 3 are optional. They always use Raspberry Pi GPIOs (directly or through the bridge), even when the buzzer and LED 1 use the PN532 pins P32/P34. This keeps the fault LED working when the PN532 itself does not respond.
+
+| Meaning | Behavior |
+|---|---|
+| OK | Pulse pattern after a mapping runs |
+| Unknown tag | Pulse pattern when no mapping matches |
+| Error | Pulse pattern when an action fails |
+| Fault | Steady light while the reader is offline; off after reconnecting |
+
+Pulse count, duration, and pause apply as for the buzzer and LED 1. The fault LED also stays active in debug mode because it reflects the hardware state.
 
 #### Debug mode
 

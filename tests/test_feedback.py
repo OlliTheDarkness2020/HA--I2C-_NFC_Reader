@@ -3,21 +3,34 @@
 from __future__ import annotations
 
 from custom_components.nfc_reader_i2c.const import (
+    CONF_BUZZER_PIN,
+    CONF_FEEDBACK_CONTROLLER,
+    CONF_LED2_PIN,
+    CONF_LED2_ROLE,
+    CONF_LED3_PIN,
+    CONF_LED3_ROLE,
     CONTROLLER_PN532,
     CONTROLLER_RASPBERRY_PI,
+    PATTERN_ERROR,
+    PATTERN_SUCCESS,
     PIN_NONE,
     PIN_P32,
     PIN_P34,
+    ROLE_FAULT,
+    ROLE_NONE,
     ReaderOptions,
 )
 from custom_components.nfc_reader_i2c.feedback import (
     FeedbackStep,
     build_feedback_sequence,
+    fault_pins,
     pattern_count,
     pi_feedback_pins,
+    pi_output_values,
     pi_pin_number,
     pin_mask,
     pn532_output_value,
+    validate_feedback_config,
 )
 
 
@@ -112,3 +125,99 @@ def test_pattern_counts() -> None:
     assert pattern_count("unknown", options) == 2
     assert pattern_count("error", options) == 3
     assert pattern_count("other", options) == 0
+
+
+def test_extra_leds_work_with_pn532_controller() -> None:
+    options = ReaderOptions(
+        feedback_enabled=True,
+        feedback_controller=CONTROLLER_PN532,
+        led2_pin="GPIO17",
+        led2_role=PATTERN_SUCCESS,
+        led3_pin="GPIO27",
+        led3_role=ROLE_FAULT,
+        success_beeps=1,
+        beep_duration=100,
+    )
+
+    assert pi_feedback_pins(options) == (17, 27)
+    assert build_feedback_sequence("success", options) == [
+        FeedbackStep(True, 0.1),
+        FeedbackStep(False, 0.0),
+    ]
+
+
+def test_extra_leds_pulse_only_for_their_pattern() -> None:
+    options = ReaderOptions(
+        feedback_enabled=True,
+        feedback_controller=CONTROLLER_RASPBERRY_PI,
+        buzzer_pin="GPIO18",
+        led_pin="GPIO23",
+        led2_pin="GPIO17",
+        led2_role=PATTERN_SUCCESS,
+        led3_pin="GPIO27",
+        led3_role=ROLE_FAULT,
+    )
+
+    assert pi_feedback_pins(options) == (17, 18, 23, 27)
+    assert fault_pins(options) == (27,)
+
+    success = pi_output_values(True, PATTERN_SUCCESS, options)
+    assert success == {18: True, 23: True, 17: True, 27: False}
+
+    error = pi_output_values(True, PATTERN_ERROR, options)
+    assert error[17] is False
+    assert error[18] is True
+
+    fault = pi_output_values(False, "", options, fault_active=True)
+    assert fault == {18: False, 23: False, 17: False, 27: True}
+
+
+def test_fault_pins_empty_without_fault_role() -> None:
+    options = ReaderOptions(led2_pin="GPIO17", led2_role=PATTERN_ERROR)
+    assert fault_pins(options) == ()
+
+
+def test_validate_feedback_config() -> None:
+    valid = {
+        CONF_FEEDBACK_CONTROLLER: CONTROLLER_PN532,
+        CONF_BUZZER_PIN: PIN_P32,
+        CONF_LED2_PIN: "GPIO17",
+        CONF_LED2_ROLE: PATTERN_SUCCESS,
+        CONF_LED3_PIN: "GPIO27",
+        CONF_LED3_ROLE: ROLE_FAULT,
+    }
+    assert validate_feedback_config(valid) is None
+
+    duplicate = {
+        CONF_FEEDBACK_CONTROLLER: CONTROLLER_RASPBERRY_PI,
+        CONF_BUZZER_PIN: "GPIO17",
+        CONF_LED2_PIN: "GPIO17",
+        CONF_LED2_ROLE: PATTERN_SUCCESS,
+    }
+    assert validate_feedback_config(duplicate) == "duplicate_feedback_pin"
+
+    pn532_extra = {
+        CONF_FEEDBACK_CONTROLLER: CONTROLLER_PN532,
+        CONF_BUZZER_PIN: PIN_P32,
+        CONF_LED2_PIN: PIN_P32,
+        CONF_LED2_ROLE: PATTERN_SUCCESS,
+    }
+    assert validate_feedback_config(pn532_extra) == "led_requires_gpio"
+
+    role_without_pin = {
+        CONF_LED2_PIN: PIN_NONE,
+        CONF_LED2_ROLE: PATTERN_SUCCESS,
+    }
+    assert validate_feedback_config(role_without_pin) == "led_role_required"
+
+    pin_without_role = {
+        CONF_LED2_PIN: "GPIO17",
+        CONF_LED2_ROLE: ROLE_NONE,
+    }
+    assert validate_feedback_config(pin_without_role) == "led_role_required"
+
+    wrong_controller = {
+        CONF_FEEDBACK_CONTROLLER: CONTROLLER_RASPBERRY_PI,
+        CONF_BUZZER_PIN: PIN_P32,
+    }
+    assert validate_feedback_config(wrong_controller) == "wrong_controller_pin"

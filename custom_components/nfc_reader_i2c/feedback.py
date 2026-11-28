@@ -2,17 +2,32 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 
 from .const import (
+    CONF_BUZZER_PIN,
+    CONF_FEEDBACK_CONTROLLER,
+    CONF_LED_PIN,
+    CONF_LED2_PIN,
+    CONF_LED2_ROLE,
+    CONF_LED3_PIN,
+    CONF_LED3_ROLE,
     CONTROLLER_PN532,
     CONTROLLER_RASPBERRY_PI,
+    DEFAULT_FEEDBACK_CONTROLLER,
     PATTERN_ERROR,
     PATTERN_SUCCESS,
     PATTERN_UNKNOWN,
     PI_PIN_NUMBERS,
+    PI_PIN_OPTIONS,
     PIN_BITS,
+    PIN_NONE,
+    PIN_P32,
+    PIN_P34,
+    ROLE_FAULT,
+    ROLE_NONE,
     ReaderOptions,
 )
 
@@ -52,16 +67,107 @@ def pi_pin_number(pin: str) -> int | None:
 
 
 def pi_feedback_pins(options: ReaderOptions) -> tuple[int, ...]:
-    """Return the configured Raspberry Pi BCM output pins."""
+    """Return the BCM output pins driven through Raspberry Pi GPIO.
 
-    if options.feedback_controller != CONTROLLER_RASPBERRY_PI:
-        return ()
+    The extra LEDs are always driven through the Raspberry Pi, also when the
+    buzzer and the first LED use the PN532 P32/P34 pins. That keeps the fault
+    LED working even if the PN532 itself is unreachable.
+    """
+
     pins: list[int] = []
-    for pin in (options.buzzer_pin, options.led_pin):
+    for pin in (
+        options.buzzer_pin,
+        options.led_pin,
+        options.led2_pin,
+        options.led3_pin,
+    ):
         number = pi_pin_number(pin)
         if number is not None and number not in pins:
             pins.append(number)
     return tuple(sorted(pins))
+
+
+def fault_pins(options: ReaderOptions) -> tuple[int, ...]:
+    """Return the BCM pins assigned to the reader fault state."""
+
+    pins: list[int] = []
+    for pin, role in (
+        (options.led2_pin, options.led2_role),
+        (options.led3_pin, options.led3_role),
+    ):
+        number = pi_pin_number(pin)
+        if role == ROLE_FAULT and number is not None and number not in pins:
+            pins.append(number)
+    return tuple(sorted(pins))
+
+
+def pi_output_values(
+    active: bool,
+    pattern: str,
+    options: ReaderOptions,
+    fault_active: bool = False,
+) -> dict[int, bool]:
+    """Return the logical Raspberry Pi output values for one feedback step."""
+
+    values: dict[int, bool] = {}
+    if options.feedback_controller == CONTROLLER_RASPBERRY_PI:
+        for pin in (options.buzzer_pin, options.led_pin):
+            number = pi_pin_number(pin)
+            if number is not None:
+                values[number] = active
+
+    for pin, role in (
+        (options.led2_pin, options.led2_role),
+        (options.led3_pin, options.led3_role),
+    ):
+        number = pi_pin_number(pin)
+        if number is None:
+            continue
+        if role == ROLE_FAULT:
+            values[number] = fault_active
+        else:
+            values[number] = active and role == pattern
+    return values
+
+
+def validate_feedback_config(data: Mapping[str, Any]) -> str | None:
+    """Return a form error key for an inconsistent feedback configuration."""
+
+    controller = str(
+        data.get(CONF_FEEDBACK_CONTROLLER, DEFAULT_FEEDBACK_CONTROLLER)
+    )
+    buzzer = str(data.get(CONF_BUZZER_PIN, PIN_NONE))
+    led = str(data.get(CONF_LED_PIN, PIN_NONE))
+
+    for pin in (buzzer, led):
+        if pin == PIN_NONE:
+            continue
+        if controller == CONTROLLER_PN532 and pin not in (PIN_P32, PIN_P34):
+            return "wrong_controller_pin"
+        if controller == CONTROLLER_RASPBERRY_PI and pin not in PI_PIN_OPTIONS:
+            return "wrong_controller_pin"
+
+    extra_pins: list[str] = []
+    for pin_key, role_key in (
+        (CONF_LED2_PIN, CONF_LED2_ROLE),
+        (CONF_LED3_PIN, CONF_LED3_ROLE),
+    ):
+        pin = str(data.get(pin_key, PIN_NONE))
+        role = str(data.get(role_key, ROLE_NONE))
+        if pin == PIN_NONE:
+            if role != ROLE_NONE:
+                return "led_role_required"
+            continue
+        if pin not in PI_PIN_OPTIONS:
+            return "led_requires_gpio"
+        if role == ROLE_NONE:
+            return "led_role_required"
+        extra_pins.append(pin)
+
+    pins = [pin for pin in (buzzer, led, *extra_pins) if pin != PIN_NONE]
+    if len(set(pins)) != len(pins):
+        return "duplicate_feedback_pin"
+    return None
 
 
 def pn532_pin_bits(options: ReaderOptions) -> int:
@@ -90,13 +196,7 @@ def build_feedback_sequence(
     if not options.feedback_enabled:
         return []
 
-    if options.feedback_controller == CONTROLLER_PN532:
-        if not pn532_pin_bits(options):
-            return []
-    elif options.feedback_controller == CONTROLLER_RASPBERRY_PI:
-        if not pi_feedback_pins(options):
-            return []
-    else:
+    if not pn532_pin_bits(options) and not pi_feedback_pins(options):
         return []
 
     count = pattern_count(pattern, options)

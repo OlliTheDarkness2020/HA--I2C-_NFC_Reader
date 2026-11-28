@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 import probatio
@@ -47,6 +46,10 @@ from .const import (
     CONF_FEEDBACK_CONTROLLER,
     CONF_FEEDBACK_ENABLED,
     CONF_LED_PIN,
+    CONF_LED2_PIN,
+    CONF_LED2_ROLE,
+    CONF_LED3_PIN,
+    CONF_LED3_ROLE,
     CONF_NDEF_FILTER,
     CONF_PI_GPIOCHIP,
     CONF_READ_NDEF,
@@ -64,10 +67,15 @@ from .const import (
     DEFAULT_PI_GPIOCHIP,
     DEFAULT_TITLE,
     DOMAIN,
+    PATTERN_ERROR,
+    PATTERN_SUCCESS,
+    PATTERN_UNKNOWN,
     PI_PIN_OPTIONS,
     PIN_NONE,
     PIN_P32,
     PIN_P34,
+    ROLE_FAULT,
+    ROLE_NONE,
     ReaderOptions,
     SUBTYPE_MAPPING,
 )
@@ -77,6 +85,7 @@ from .bridge import (
     bridge_unique_id,
     normalize_bridge_url,
 )
+from .feedback import validate_feedback_config
 from .pn532 import Pn532Error, Pn532I2C
 from .tag import InvalidUidError, format_uid, normalize_uid
 from .transport import SmbusTransport
@@ -118,6 +127,18 @@ PIN_SELECTOR = SelectSelector(
                 SelectOptionDict(value=pin, label=f"{pin} (Raspberry Pi)")
                 for pin in PI_PIN_OPTIONS
             ],
+        ]
+    )
+)
+
+LED_ROLE_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[
+            SelectOptionDict(value=ROLE_NONE, label="–"),
+            SelectOptionDict(value=PATTERN_SUCCESS, label="OK (mapping ran)"),
+            SelectOptionDict(value=PATTERN_UNKNOWN, label="Unknown tag"),
+            SelectOptionDict(value=PATTERN_ERROR, label="Error (action failed)"),
+            SelectOptionDict(value=ROLE_FAULT, label="Fault (reader offline)"),
         ]
     )
 )
@@ -196,6 +217,10 @@ OPTIONS_SCHEMA = probatio.Schema(
         ): PI_GPIOCHIP_SELECTOR,
         probatio.Required(CONF_BUZZER_PIN, default=PIN_NONE): PIN_SELECTOR,
         probatio.Required(CONF_LED_PIN, default=PIN_NONE): PIN_SELECTOR,
+        probatio.Required(CONF_LED2_PIN, default=PIN_NONE): PIN_SELECTOR,
+        probatio.Required(CONF_LED2_ROLE, default=ROLE_NONE): LED_ROLE_SELECTOR,
+        probatio.Required(CONF_LED3_PIN, default=PIN_NONE): PIN_SELECTOR,
+        probatio.Required(CONF_LED3_ROLE, default=ROLE_NONE): LED_ROLE_SELECTOR,
         probatio.Required(CONF_ACTIVE_LOW, default=False): bool,
         probatio.Required(CONF_SUCCESS_BEEPS, default=1): COUNT_SELECTOR,
         probatio.Required(CONF_UNKNOWN_BEEPS, default=2): COUNT_SELECTOR,
@@ -238,23 +263,6 @@ def _probe_error(err: Exception) -> str:
     if isinstance(err, PermissionError):
         return "permission_denied"
     return "cannot_connect"
-
-
-def _feedback_pin_error(user_input: Mapping[str, Any]) -> str | None:
-    """Validate that the selected pins belong to the selected controller."""
-
-    controller = str(
-        user_input.get(CONF_FEEDBACK_CONTROLLER, DEFAULT_FEEDBACK_CONTROLLER)
-    )
-    for key in (CONF_BUZZER_PIN, CONF_LED_PIN):
-        pin = str(user_input.get(key, PIN_NONE))
-        if pin == PIN_NONE:
-            continue
-        if controller == CONTROLLER_PN532 and pin not in (PIN_P32, PIN_P34):
-            return "wrong_controller_pin"
-        if controller == CONTROLLER_RASPBERRY_PI and pin not in PI_PIN_OPTIONS:
-            return "wrong_controller_pin"
-    return None
 
 
 class NfcReaderI2cConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -435,7 +443,7 @@ class NfcReaderI2cOptionsFlow(OptionsFlow):
         """Handle the options form."""
 
         if user_input is not None:
-            if (error := _feedback_pin_error(user_input)) is not None:
+            if (error := validate_feedback_config(user_input)) is not None:
                 return self.async_show_form(
                     step_id="init",
                     data_schema=self.add_suggested_values_to_schema(

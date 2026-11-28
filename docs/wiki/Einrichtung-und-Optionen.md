@@ -17,6 +17,10 @@ Die Einrichtung legt den Reader an; die Optionen steuern das laufende Verhalten.
 | GPIO-Controller | `PN532` | `PN532`, `Raspberry Pi` | Quelle der Feedback-Pins |
 | Buzzer-Pin | `keiner` | `P32`, `P34`, `GPIO4`–`GPIO27` | Pin für Buzzer |
 | LED-Pin | `keiner` | `P32`, `P34`, `GPIO4`–`GPIO27` | Pin für LED |
+| LED 2 – Pin | `keiner` | `GPIO4`–`GPIO27` | Optionaler Pin für die zweite LED |
+| LED 2 – Bedeutung | `keine` | `OK`, `Unbekannter Tag`, `Fehler`, `Störung` | Was die zweite LED signalisiert |
+| LED 3 – Pin | `keiner` | `GPIO4`–`GPIO27` | Optionaler Pin für die dritte LED |
+| LED 3 – Bedeutung | `keine` | `OK`, `Unbekannter Tag`, `Fehler`, `Störung` | Was die dritte LED signalisiert |
 | Pi-GPIO-Chip | `0` | 0–7 | `/dev/gpiochipN` im Direct-Modus |
 | Active Low | aus | an/aus | Invertiert die Ausgangspegel |
 | Erfolgs-Pulse | `1` | 0–5 | Muster nach ausgeführter Zuordnung |
@@ -24,6 +28,19 @@ Die Einrichtung legt den Reader an; die Optionen steuern das laufende Verhalten.
 | Fehler-Pulse | `3` | 0–5 | Muster bei fehlgeschlagener Aktion |
 | Pulsdauer | `80 ms` | 20–1000 ms | Länge eines Pulses |
 | Pause | `80 ms` | 20–1000 ms | Pause zwischen Pulsen |
+
+## Zweite und dritte LED
+
+LED 2 und LED 3 sind optional und hängen immer an Raspberry-Pi-GPIOs (direkt oder über die Bridge), auch wenn Buzzer und LED 1 die PN532-Pins nutzen.
+
+| Bedeutung | Verhalten |
+|---|---|
+| OK | Pulsmuster nach einer ausgeführten Zuordnung |
+| Unbekannter Tag | Pulsmuster, wenn keine Zuordnung passt |
+| Fehler | Pulsmuster, wenn eine Aktion fehlschlägt |
+| Störung | Dauerlicht, solange der Leser nicht erreichbar ist; aus nach der Wiederverbindung |
+
+Pulsanzahl, Pulsdauer und Pause gelten wie bei Buzzer und LED 1. Die Störungs-LED bleibt auch im Debug-Modus aktiv, weil sie den Hardwarezustand anzeigt.
 
 ## Debug-Modus
 

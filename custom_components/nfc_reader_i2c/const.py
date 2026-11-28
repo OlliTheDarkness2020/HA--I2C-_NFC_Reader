@@ -24,6 +24,10 @@ CONF_FEEDBACK_CONTROLLER: Final = "feedback_controller"
 CONF_PI_GPIOCHIP: Final = "pi_gpiochip"
 CONF_BUZZER_PIN: Final = "buzzer_pin"
 CONF_LED_PIN: Final = "led_pin"
+CONF_LED2_PIN: Final = "led2_pin"
+CONF_LED2_ROLE: Final = "led2_role"
+CONF_LED3_PIN: Final = "led3_pin"
+CONF_LED3_ROLE: Final = "led3_role"
 CONF_ACTIVE_LOW: Final = "active_low"
 CONF_SUCCESS_BEEPS: Final = "success_beeps"
 CONF_UNKNOWN_BEEPS: Final = "unknown_beeps"
@@ -77,6 +81,18 @@ PATTERN_UNKNOWN: Final = "unknown"
 PATTERN_ERROR: Final = "error"
 PATTERN_OPTIONS: Final = (PATTERN_SUCCESS, PATTERN_UNKNOWN, PATTERN_ERROR)
 
+# Extra LED meanings. The first three reuse the feedback patterns, so the
+# configured pulse counts also apply to an LED assigned to that event.
+ROLE_NONE: Final = "none"
+ROLE_FAULT: Final = "fault"
+LED_ROLE_OPTIONS: Final = (
+    ROLE_NONE,
+    PATTERN_SUCCESS,
+    PATTERN_UNKNOWN,
+    PATTERN_ERROR,
+    ROLE_FAULT,
+)
+
 SERVICE_BEEP: Final = "beep"
 ATTR_PATTERN: Final = "pattern"
 
@@ -106,6 +122,10 @@ class ReaderOptions:
     pi_gpiochip: int = DEFAULT_PI_GPIOCHIP
     buzzer_pin: str = PIN_NONE
     led_pin: str = PIN_NONE
+    led2_pin: str = PIN_NONE
+    led2_role: str = ROLE_NONE
+    led3_pin: str = PIN_NONE
+    led3_role: str = ROLE_NONE
     active_low: bool = False
     success_beeps: int = 1
     unknown_beeps: int = 2
@@ -143,6 +163,10 @@ class ReaderOptions:
             value = str(values.get(key, PIN_NONE))
             return value if value in PIN_OPTIONS else PIN_NONE
 
+        def _role(key: str) -> str:
+            value = str(values.get(key, ROLE_NONE))
+            return value if value in LED_ROLE_OPTIONS else ROLE_NONE
+
         def _controller(key: str, default: str) -> str:
             value = str(values.get(key, default))
             return value if value in CONTROLLER_OPTIONS else default
@@ -158,6 +182,10 @@ class ReaderOptions:
             pi_gpiochip=_int(CONF_PI_GPIOCHIP, DEFAULT_PI_GPIOCHIP, 0, 7),
             buzzer_pin=_pin(CONF_BUZZER_PIN),
             led_pin=_pin(CONF_LED_PIN),
+            led2_pin=_pin(CONF_LED2_PIN),
+            led2_role=_role(CONF_LED2_ROLE),
+            led3_pin=_pin(CONF_LED3_PIN),
+            led3_role=_role(CONF_LED3_ROLE),
             active_low=_bool(CONF_ACTIVE_LOW, False),
             success_beeps=_int(CONF_SUCCESS_BEEPS, 1, 0, 5),
             unknown_beeps=_int(CONF_UNKNOWN_BEEPS, 2, 0, 5),
@@ -178,6 +206,10 @@ class ReaderOptions:
             CONF_PI_GPIOCHIP: self.pi_gpiochip,
             CONF_BUZZER_PIN: self.buzzer_pin,
             CONF_LED_PIN: self.led_pin,
+            CONF_LED2_PIN: self.led2_pin,
+            CONF_LED2_ROLE: self.led2_role,
+            CONF_LED3_PIN: self.led3_pin,
+            CONF_LED3_ROLE: self.led3_role,
             CONF_ACTIVE_LOW: self.active_low,
             CONF_SUCCESS_BEEPS: self.success_beeps,
             CONF_UNKNOWN_BEEPS: self.unknown_beeps,
