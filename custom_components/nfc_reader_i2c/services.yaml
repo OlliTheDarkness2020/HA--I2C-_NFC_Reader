@@ -13,3 +13,39 @@ beep:
             - success
             - unknown
             - error
+write_tag:
+  name: Write NDEF data
+  description: Write a text and/or URI record to an NFC Forum Type 2 tag placed on the reader.
+  fields:
+    text:
+      name: Text
+      description: Text to store as a Text record. Leave empty to write only a URI.
+      example: Flurlicht
+      selector:
+        text:
+    uri:
+      name: URI
+      description: URI to store as a URI record. Leave empty to write only a text.
+      example: "https://example.com/tuer"
+      selector:
+        text:
+    language:
+      name: Language
+      description: Language code for the Text record.
+      default: de
+      selector:
+        text:
+    tag_id:
+      name: Tag ID
+      description: Only write when this tag is placed. Leave empty to write the first Type 2 tag.
+      selector:
+        text:
+    timeout:
+      name: Timeout
+      description: Seconds to wait for a suitable tag.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: s

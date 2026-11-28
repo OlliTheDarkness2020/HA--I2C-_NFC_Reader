@@ -198,6 +198,32 @@
           "description": "Welches Muster abgespielt werden soll."
         }
       }
+    },
+    "write_tag": {
+      "name": "NDEF-Daten schreiben",
+      "description": "Einen Text- und/oder URI-Record auf einen aufgelegten NFC-Forum-Type-2-Tag schreiben.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Text für den Text-Record. Leer lassen, um nur eine URI zu schreiben."
+        },
+        "uri": {
+          "name": "URI",
+          "description": "URI für den URI-Record. Leer lassen, um nur einen Text zu schreiben."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Sprachcode für den Text-Record."
+        },
+        "tag_id": {
+          "name": "Tag-ID",
+          "description": "Nur schreiben, wenn dieser Tag aufgelegt ist. Leer lassen, um den ersten Type-2-Tag zu schreiben."
+        },
+        "timeout": {
+          "name": "Zeitlimit",
+          "description": "Sekunden, die auf einen passenden Tag gewartet wird."
+        }
+      }
     }
   }
 }

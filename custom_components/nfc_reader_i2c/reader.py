@@ -20,6 +20,8 @@ from .const import (
     CONF_BRIDGE_URL,
     CONF_CONNECTION,
     CONNECTION_BRIDGE,
+    DEFAULT_LANGUAGE,
+    DEFAULT_WRITE_TIMEOUT,
     DOMAIN,
     EVENT_TAG_SCANNED,
     EVENT_UNKNOWN_TAG,
@@ -29,6 +31,8 @@ from .const import (
     PATTERN_SUCCESS,
     PATTERN_UNKNOWN,
     SCAN_INTERVAL,
+    WRITE_PAGE_DELAY,
+    WRITE_RETRY_DELAY,
     ReaderOptions,
 )
 from .feedback import (
@@ -40,19 +44,37 @@ from .feedback import (
 from .gpio import GpioError, LinuxGpioOutput
 from .mapping import async_run_mapping, build_action_variables, find_mapping
 from .ndef import NdefData, NdefError, parse_type2_memory
+from .ndef_write import (
+    NdefWriteError,
+    WritePlan,
+    build_message,
+    capacity_from_cc,
+    plan_write,
+)
 from .pn532 import (
     PassiveTarget,
     Pn532Error,
     Pn532I2C,
 )
 from .presence import PresenceTracker
-from .tag import TagScan, classify_tag, is_type2
+from .tag import TagScan, classify_tag, format_uid, is_type2, normalize_uid
 from .transport import SmbusTransport
 
 _LOGGER = logging.getLogger(__name__)
 
 FAILURE_THRESHOLD = 3
 MAX_BACKOFF = 30.0
+
+
+class TagWriteError(RuntimeError):
+    """Raised when a tag cannot be written."""
+
+    def __init__(self, code: str, *, uid: str | None = None) -> None:
+        """Store the machine-readable code and the tag UID when it is known."""
+
+        self.code = code
+        self.uid = uid
+        super().__init__(code)
 
 
 class NfcReaderManager:
@@ -82,6 +104,7 @@ class NfcReaderManager:
 
         self._lock = asyncio.Lock()
         self._feedback_lock = asyncio.Lock()
+        self._write_lock = asyncio.Lock()
         self._pi_gpio: LinuxGpioOutput | BridgeGpioOutput | None = None
         self._pi_gpio_key: tuple[Any, ...] | None = None
         self._fault_active = False
@@ -250,6 +273,149 @@ class NfcReaderManager:
                     await self._async_write_pi_gpio(values)
                 if step.delay > 0:
                     await asyncio.sleep(step.delay)
+
+    async def async_write_tag(
+        self,
+        *,
+        text: str | None = None,
+        uri: str | None = None,
+        language: str = DEFAULT_LANGUAGE,
+        tag_id: str | None = None,
+        timeout: float = DEFAULT_WRITE_TIMEOUT,
+    ) -> dict[str, Any]:
+        """Write a text and/or URI record to the Type 2 tag on the reader."""
+
+        message = build_message(text=text, uri=uri, language=language)
+        expected = normalize_uid(tag_id) if tag_id else None
+        deadline = time.monotonic() + max(1.0, float(timeout))
+
+        try:
+            result = await self._async_write_tag(message, expected, deadline)
+        except (TagWriteError, NdefWriteError):
+            await self.async_play_feedback(PATTERN_ERROR)
+            raise
+
+        await self.async_play_feedback(PATTERN_SUCCESS)
+        result.update({"text": text, "uri": uri, "language": language})
+        return result
+
+    async def _async_write_tag(
+        self,
+        message: bytes,
+        expected: str | None,
+        deadline: float,
+    ) -> dict[str, Any]:
+        """Hold the reader exclusively while writing and verifying one tag."""
+
+        async with self._write_lock:
+            async with self._lock:
+                if not self.transport.is_open:
+                    await self.hass.async_add_executor_job(self.transport.open)
+                    await self.hass.async_add_executor_job(
+                        self.pn532.sam_configuration
+                    )
+                    await self.hass.async_add_executor_job(
+                        self.pn532.set_passive_activation_retries
+                    )
+
+                target, cc = await self._async_wait_for_writable_tag(
+                    expected,
+                    deadline,
+                )
+                uid = target.uid_hex
+                plan = plan_write(message, capacity_from_cc(cc))
+
+                try:
+                    for page, chunk in plan.pages:
+                        await self.hass.async_add_executor_job(
+                            self.pn532.write_mifare_page,
+                            page,
+                            chunk,
+                        )
+                        await asyncio.sleep(WRITE_PAGE_DELAY)
+                except (OSError, Pn532Error) as err:
+                    raise TagWriteError("write_failed", uid=uid) from err
+
+                try:
+                    await self._async_verify_written_pages(plan)
+                except (OSError, Pn532Error) as err:
+                    raise TagWriteError("verify_failed", uid=uid) from err
+
+                # The tag that was just written must not trigger its own
+                # mapping once polling resumes.
+                self._presence.update(uid, time.monotonic())
+
+        _LOGGER.info(
+            "Wrote NDEF data (%d bytes, %d pages) to NFC tag %s",
+            plan.size,
+            len(plan.pages),
+            uid,
+        )
+        return {
+            "tag_id": format_uid(uid),
+            "tag_type": classify_tag(target.atqa, target.sak),
+            "pages_written": len(plan.pages),
+            "bytes_written": plan.size,
+            "capacity": plan.capacity,
+        }
+
+    async def _async_wait_for_writable_tag(
+        self,
+        expected: str | None,
+        deadline: float,
+    ) -> tuple[PassiveTarget, bytes]:
+        """Poll until the wanted Type 2 tag is present and return its CC page."""
+
+        last_uid: str | None = None
+        while time.monotonic() <= deadline:
+            target = await self.hass.async_add_executor_job(
+                self.pn532.read_passive_target
+            )
+            if target is not None:
+                last_uid = target.uid_hex
+                if expected is None or target.uid_hex == expected:
+                    if not is_type2(target.atqa, target.sak):
+                        raise TagWriteError(
+                            "unsupported_tag_type",
+                            uid=target.uid_hex,
+                        )
+                    try:
+                        cc = await self.hass.async_add_executor_job(
+                            self.pn532.read_mifare_page,
+                            3,
+                        )
+                    except (OSError, Pn532Error) as err:
+                        raise TagWriteError(
+                            "read_error",
+                            uid=target.uid_hex,
+                        ) from err
+                    if len(cc) < 4:
+                        raise TagWriteError("read_error", uid=target.uid_hex)
+                    return target, bytes(cc[:4])
+            await asyncio.sleep(WRITE_RETRY_DELAY)
+
+        if last_uid is not None and expected is not None and last_uid != expected:
+            raise TagWriteError("tag_mismatch", uid=last_uid)
+        raise TagWriteError("tag_not_found")
+
+    async def _async_verify_written_pages(self, plan: WritePlan) -> None:
+        """Read the written pages back and compare them with the plan."""
+
+        image = b"".join(chunk for _, chunk in plan.pages)
+        offset = 0
+        page = plan.start_page
+        while offset < len(image):
+            block = await self.hass.async_add_executor_job(
+                self.pn532.read_mifare_page,
+                page,
+            )
+            if not block:
+                raise TagWriteError("verify_failed")
+            expected = image[offset : offset + len(block)]
+            if block[: len(expected)] != expected:
+                raise TagWriteError("verify_failed")
+            offset += len(block)
+            page += 4
 
     async def _run(self) -> None:
         """Poll the reader until cancelled."""

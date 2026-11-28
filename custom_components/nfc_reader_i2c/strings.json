@@ -198,6 +198,32 @@
           "description": "Which pattern to play."
         }
       }
+    },
+    "write_tag": {
+      "name": "Write NDEF data",
+      "description": "Write a text and/or URI record to an NFC Forum Type 2 tag placed on the reader.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Text to store as a Text record. Leave empty to write only a URI."
+        },
+        "uri": {
+          "name": "URI",
+          "description": "URI to store as a URI record. Leave empty to write only a text."
+        },
+        "language": {
+          "name": "Language",
+          "description": "Language code for the Text record."
+        },
+        "tag_id": {
+          "name": "Tag ID",
+          "description": "Only write when this tag is placed. Leave empty to write the first Type 2 tag."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Seconds to wait for a suitable tag."
+        }
+      }
     }
   }
 }

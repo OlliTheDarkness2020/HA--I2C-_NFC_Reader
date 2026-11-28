@@ -2,22 +2,43 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
+from homeassistant.exceptions import (
+    ConfigEntryNotReady,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 
 from .const import (
+    ATTR_LANGUAGE,
     ATTR_PATTERN,
+    ATTR_TAG_ID,
+    ATTR_TEXT,
+    ATTR_TIMEOUT,
+    ATTR_URI,
+    DEFAULT_LANGUAGE,
+    DEFAULT_WRITE_TIMEOUT,
     DOMAIN,
     PATTERN_OPTIONS,
     PATTERN_SUCCESS,
     SERVICE_BEEP,
+    SERVICE_WRITE_TAG,
 )
+from .ndef_write import NdefWriteError
 from .pn532 import Pn532Error
 from .reader import NfcReaderManager
+from .tag import InvalidUidError
 
 PLATFORMS = [
     Platform.SENSOR,
@@ -98,7 +119,54 @@ def _async_register_services(hass: HomeAssistant) -> None:
         for manager in list(hass.data.get(DOMAIN, {}).values()):
             await manager.async_play_feedback(pattern)
 
+    async def _async_handle_write_tag(call: ServiceCall) -> ServiceResponse:
+        """Write a text and/or URI record on the placed tag."""
+
+        managers = list(hass.data.get(DOMAIN, {}).values())
+        if not managers:
+            raise HomeAssistantError("No NFC reader is configured")
+
+        text = call.data.get(ATTR_TEXT) or None
+        uri = call.data.get(ATTR_URI) or None
+        if text is None and uri is None:
+            raise ServiceValidationError("Provide text, uri or both")
+
+        results = await asyncio.gather(
+            *(
+                manager.async_write_tag(
+                    text=text,
+                    uri=uri,
+                    language=str(call.data.get(ATTR_LANGUAGE, DEFAULT_LANGUAGE)),
+                    tag_id=call.data.get(ATTR_TAG_ID) or None,
+                    timeout=float(
+                        call.data.get(ATTR_TIMEOUT, DEFAULT_WRITE_TIMEOUT)
+                    ),
+                )
+                for manager in managers
+            ),
+            return_exceptions=True,
+        )
+
+        written = [result for result in results if isinstance(result, dict)]
+        if written:
+            return written[0]
+
+        error = next(
+            (result for result in results if isinstance(result, BaseException)),
+            None,
+        )
+        if isinstance(error, (NdefWriteError, InvalidUidError)):
+            raise ServiceValidationError(f"Invalid write request: {error}") from error
+        code = getattr(error, "code", "write_failed")
+        raise HomeAssistantError(f"Tag could not be written: {code}") from error
+
     hass.services.async_register(DOMAIN, SERVICE_BEEP, _async_handle_beep)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_WRITE_TAG,
+        _async_handle_write_tag,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
 
 
 @callback
@@ -113,5 +181,6 @@ def _async_remove_entry(hass: HomeAssistant, entry_id: str) -> None:
         return
 
     hass.data.pop(DOMAIN, None)
-    if hass.services.has_service(DOMAIN, SERVICE_BEEP):
-        hass.services.async_remove(DOMAIN, SERVICE_BEEP)
+    for service in (SERVICE_BEEP, SERVICE_WRITE_TAG):
+        if hass.services.has_service(DOMAIN, service):
+            hass.services.async_remove(DOMAIN, service)
