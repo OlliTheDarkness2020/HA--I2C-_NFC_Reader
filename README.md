@@ -524,12 +524,25 @@ Mögliche Werte für `ndef_error`:
 
 #### `cannot_connect` / Leser offline
 
-- PN532 mit 3,3 V versorgen; GND gemeinsam.
-- SDA/SCL nicht vertauscht; Pull-ups vorhanden (viele Module haben sie).
-- DIP-Schalter auf I2C (SEL0=1, SEL1=0).
+- PN532 mit 3,3 V versorgen; GND gemeinsam. 5 V nur an VCC, niemals an SDA/SCL.
+- SDA/SCL nicht vertauscht; Pull-ups vorhanden (viele Module haben sie). Bei langen Leitungen und Fehlern zusätzlich 4,7–10 kΩ nach 3,3 V prüfen.
+- Modusschalter auf I2C stellen (V3: SEL0=1, SEL1=0; Beschriftung auf der Platine prüfen).
 - `sudo i2cdetect -y 1` muss `24` zeigen.
-- Adresse in der Integration muss `36` (dezimal) sein.
+- Adresse in der Integration muss `36` (dezimal) sein. `24` wäre `0x18` und ist nicht die PN532-Adresse.
 - Nach drei Fehlversuchen meldet der Binärsensor „offline“; die Integration versucht automatisch weiter und verbindet sich nach Erfolg wieder.
+
+#### `Pn532TimeoutError` / PN532 wird nicht bereit
+
+- `sudo i2ctransfer -y 1 r1@0x24` lesen: `0x01` bedeutet bereit, `0x00` bedeutet beschäftigt oder keine Antwort. Wiederholt `0x00` → Stromversorgung, Modusschalter und Reset prüfen; die Adresse allein sagt noch nicht, dass der PN532 Befehle annimmt.
+- ACK-Test (danach den PN532 kurz stromlos machen, weil die Firmware-Antwort noch aussteht):
+  ```bash
+  sudo i2ctransfer -y 1 w9@0x24 0x00 0x00 0xff 0x02 0xfe 0xd4 0x02 0x2a 0x00
+  sleep 0.1
+  sudo i2ctransfer -y 1 r7@0x24
+  ```
+  Erwartet: `0x01 0x00 0x00 0xff 0x00 0xff 0x00`. Kommt stattdessen `0x00 ...` oder ein I2C-Fehler, liegt es nicht an der Frame-Auswertung der Integration.
+- `dmesg | grep -i i2c` auf `clock stretch timeout`, `NAK` oder `error` prüfen.
+- Bei der Bridge zusätzlich das Add-on-Protokoll und `/health` prüfen.
 
 #### NDEF wird nicht angezeigt
 
@@ -1066,12 +1079,25 @@ Values: `unsupported_tag_type`, `no_ndef`, `invalid_cc`, `unsupported_cc_version
 
 #### `cannot_connect` / reader offline
 
-- Power the PN532 from 3.3 V; connect a common ground.
-- Check SDA/SCL and pull-ups (many modules include them).
-- Set the DIP switches to I2C (SEL0=1, SEL1=0).
+- Power the PN532 from 3.3 V; connect a common ground. Apply 5 V to VCC only, never to SDA/SCL.
+- Check SDA/SCL and pull-ups (many modules include them). With long wires, also check 4.7–10 kΩ pull-ups to 3.3 V.
+- Set the mode switch to I2C (V3: SEL0=1, SEL1=0; check the silkscreen).
 - `sudo i2cdetect -y 1` must show `24`.
-- The integration address must be `36` (decimal).
+- The integration address must be `36` (decimal). `24` is `0x18` and is not the PN532 address.
 - After three failures the binary sensor reports offline; the integration keeps retrying and reconnects automatically.
+
+#### `Pn532TimeoutError` / PN532 never becomes ready
+
+- Read `sudo i2ctransfer -y 1 r1@0x24`: `0x01` means ready, `0x00` means busy or no answer. Repeated `0x00` → check power, mode switch, and reset; the address alone does not prove that the PN532 accepts commands.
+- ACK test (power-cycle the PN532 afterwards because a firmware response is still pending):
+  ```bash
+  sudo i2ctransfer -y 1 w9@0x24 0x00 0x00 0xff 0x02 0xfe 0xd4 0x02 0x2a 0x00
+  sleep 0.1
+  sudo i2ctransfer -y 1 r7@0x24
+  ```
+  Expected: `0x01 0x00 0x00 0xff 0x00 0xff 0x00`. If you get `0x00 ...` or an I2C error instead, the integration's frame parser is not the cause.
+- Check `dmesg | grep -i i2c` for `clock stretch timeout`, `NAK`, or `error`.
+- With the bridge, also check the add-on log and `/health`.
 
 #### No NDEF data
 

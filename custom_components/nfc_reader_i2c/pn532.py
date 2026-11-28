@@ -19,6 +19,14 @@ PREAMBLE: Final = b"\x00\x00\xff"
 TFI_HOST: Final = 0xD4
 TFI_PN532: Final = 0xD5
 
+# A PN532 I2C read returns the ready byte plus the complete response frame.
+# The host has to keep reading until the frame is complete; stopping after the
+# header would leave the PN532 waiting and it would report busy indefinitely.
+# All commands used by this integration return fewer than 64 bytes. The
+# buffer must still be large enough to hold the complete frame in one read.
+FRAME_BUFFER_SIZE: Final = 64
+BUS_FREE_TIME: Final = 0.005
+
 CMD_GET_FIRMWARE_VERSION: Final = 0x02
 CMD_SAM_CONFIGURATION: Final = 0x14
 CMD_IN_DATA_EXCHANGE: Final = 0x40
@@ -185,6 +193,7 @@ class Pn532I2C:
         """Send a command, check the ACK and return the response data."""
 
         frame = self.encode_frame(command, params)
+        time.sleep(BUS_FREE_TIME)
         self._transport.write(frame)
 
         ack = self._read_frame(ACK_TIMEOUT)
@@ -202,51 +211,65 @@ class Pn532I2C:
         return response[7:-2]
 
     def _read_frame(self, timeout: float) -> bytes:
-        """Read one PN532 frame, including the special ACK frame."""
+        """Read one complete PN532 frame, including the special ACK frame."""
 
         deadline = time.monotonic() + timeout
-        header = self._read_exact(6, deadline)
-        if header == ACK:
-            return header
+        payload = self._read_ready_payload(deadline)
 
-        if header[:3] != PREAMBLE:
+        if len(payload) < 6:
+            raise Pn532FrameError("short PN532 frame")
+        if payload[:6] == ACK:
+            return ACK
+        if payload[:3] != PREAMBLE:
             raise Pn532FrameError("invalid PN532 preamble")
 
-        length = header[3]
-        if (length + header[4]) & 0xFF:
+        length = payload[3]
+        if (length + payload[4]) & 0xFF:
             raise Pn532FrameError("invalid PN532 length checksum")
-        if header[5] not in (TFI_HOST, TFI_PN532):
+        if payload[5] not in (TFI_HOST, TFI_PN532):
             raise Pn532FrameError("invalid PN532 frame identifier")
 
-        body = self._read_exact(length + 1, deadline)
-        frame = header + body
+        frame_length = length + 7
+        if len(payload) < frame_length:
+            raise Pn532FrameError("truncated PN532 frame")
+        frame = payload[:frame_length]
         if frame[-1] != 0x00:
             raise Pn532FrameError("missing PN532 postamble")
         if (sum(frame[5:-2]) + frame[-2]) & 0xFF:
             raise Pn532FrameError("invalid PN532 data checksum")
         return frame
 
-    def _read_exact(self, length: int, deadline: float) -> bytes:
-        """Read payload bytes and retry while the PN532 reports busy."""
+    def _read_ready_payload(self, deadline: float) -> bytes:
+        """Read a complete frame in one I2C transaction before the next stop.
 
-        # Every PN532 I2C read transaction starts with a ready/status byte,
-        # followed by the payload. A status of 0x00 means "not ready yet";
-        # reading only length bytes would shift the frame by one byte.
+        The PN532 only releases its I2C buffer after the complete response has
+        been read. Reading just the header and then starting a second
+        transaction leaves the device busy, so this method always asks for a
+        buffer large enough to hold the complete frame.
+        """
+
+        last_state = "no response"
         while True:
+            # The PN532 datasheet requires at least 5 ms between a STOP and the
+            # next START condition.
+            time.sleep(BUS_FREE_TIME)
             try:
-                data = self._transport.read(length + 1)
-            except OSError:
-                data = b""
-            if len(data) == length + 1:
-                status = data[0]
-                if status == 0x01:
-                    return data[1:]
-                if status != 0x00:
-                    raise Pn532FrameError(
-                        f"unexpected PN532 ready byte 0x{status:02X}"
-                    )
+                data = self._transport.read(FRAME_BUFFER_SIZE)
+            except OSError as err:
+                last_state = f"I2C error: {err}"
+            else:
+                if data:
+                    status = data[0]
+                    if status & 0x01:
+                        return data[1:]
+                    if status != 0x00:
+                        raise Pn532FrameError(
+                            f"unexpected PN532 ready byte 0x{status:02X}"
+                        )
+                    last_state = "busy (0x00)"
+                else:
+                    last_state = "empty read"
             if time.monotonic() >= deadline:
                 raise Pn532TimeoutError(
-                    f"PN532 did not become ready for a {length}-byte read"
+                    f"PN532 did not become ready for a frame read ({last_state})"
                 )
-            time.sleep(0.01)

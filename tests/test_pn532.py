@@ -22,11 +22,13 @@ class FakeTransport:
     def __init__(self, chunks: list[bytes]) -> None:
         self.chunks = list(chunks)
         self.writes: list[bytes] = []
+        self.reads: list[int] = []
 
     def write(self, data: bytes) -> None:
         self.writes.append(data)
 
     def read(self, length: int) -> bytes:
+        self.reads.append(length)
         if not self.chunks:
             raise AssertionError(f"no queued read for {length} bytes")
         chunk = self.chunks.pop(0)
@@ -42,6 +44,14 @@ class TimeoutTransport:
         return b"\x00" * length
 
 
+def i2c_read(frame: bytes = b"", status: int = 0x01) -> bytes:
+    """Pad one PN532 response frame to the fixed I2C read length."""
+
+    data = bytes([status]) + frame
+    assert len(data) <= pn532.FRAME_BUFFER_SIZE
+    return data.ljust(pn532.FRAME_BUFFER_SIZE, b"\x00")
+
+
 def response_chunks(command: int, data: bytes) -> list[bytes]:
     payload = bytes([(command + 1) & 0xFF]) + data
     length = 1 + len(payload)
@@ -49,9 +59,8 @@ def response_chunks(command: int, data: bytes) -> list[bytes]:
     checksum_data = bytes([TFI_PN532]) + payload
     body = payload + bytes([(-sum(checksum_data)) & 0xFF, 0x00])
     return [
-        b"\x01" + ACK,
-        b"\x01" + header,
-        b"\x01" + body,
+        i2c_read(ACK),
+        i2c_read(header + body),
     ]
 
 
@@ -71,19 +80,21 @@ def test_get_firmware_version() -> None:
 
     assert driver.get_firmware_version() == (0x32, 0x01, 0x06, 0x07)
     assert transport.writes == [Pn532I2C.encode_frame(0x02)]
+    assert transport.reads == [pn532.FRAME_BUFFER_SIZE] * 2
 
 
 def test_data_read_retries_busy_ready_byte() -> None:
     transport = FakeTransport(
-        [b"\x00" + ACK, *response_chunks(0x02, b"\x32\x01\x06\x07")]
+        [i2c_read(ACK, status=0), *response_chunks(0x02, b"\x32\x01\x06\x07")]
     )
     driver = Pn532I2C(transport)
 
     assert driver.get_firmware_version() == (0x32, 0x01, 0x06, 0x07)
+    assert transport.reads == [pn532.FRAME_BUFFER_SIZE] * 3
 
 
 def test_data_read_rejects_invalid_ready_byte() -> None:
-    transport = FakeTransport([b"\x02" + ACK])
+    transport = FakeTransport([i2c_read(ACK, status=0x02)])
 
     with pytest.raises(Pn532FrameError, match="ready byte"):
         Pn532I2C(transport).get_firmware_version()
@@ -178,7 +189,7 @@ def test_write_gpio() -> None:
 
 
 def test_missing_ack() -> None:
-    transport = FakeTransport([b"\x01" + b"BADBAD"])
+    transport = FakeTransport([i2c_read(b"BADBAD")])
     driver = Pn532I2C(transport)
 
     with pytest.raises(Pn532FrameError, match="preamble|ACK"):
@@ -191,7 +202,7 @@ def test_bad_length_checksum() -> None:
     body = payload + bytes(
         [(-sum(bytes([TFI_PN532]) + payload)) & 0xFF, 0x00]
     )
-    transport = FakeTransport([b"\x01" + ACK, b"\x01" + header, b"\x01" + body])
+    transport = FakeTransport([i2c_read(ACK), i2c_read(header + body)])
 
     with pytest.raises(Pn532FrameError, match="length checksum"):
         Pn532I2C(transport).get_firmware_version()
@@ -201,7 +212,7 @@ def test_bad_data_checksum() -> None:
     payload = b"\x03\x32\x01\x06\x07"
     header = PREAMBLE + bytes([1 + len(payload), (-(1 + len(payload))) & 0xFF, TFI_PN532])
     body = payload + b"\x00\x00"
-    transport = FakeTransport([b"\x01" + ACK, b"\x01" + header, b"\x01" + body])
+    transport = FakeTransport([i2c_read(ACK), i2c_read(header + body)])
 
     with pytest.raises(Pn532FrameError, match="data checksum"):
         Pn532I2C(transport).get_firmware_version()
@@ -218,7 +229,7 @@ def test_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pn532, "ACK_TIMEOUT", 0.01)
     driver = Pn532I2C(TimeoutTransport())
 
-    with pytest.raises(Pn532TimeoutError):
+    with pytest.raises(Pn532TimeoutError, match="busy"):
         driver.get_firmware_version()
 
 

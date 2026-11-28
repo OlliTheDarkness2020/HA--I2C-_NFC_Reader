@@ -20,13 +20,28 @@ docker exec homeassistant python3 -c "import os; os.open('/dev/i2c-1', os.O_RDWR
 
 ## `cannot_connect` / Leser offline
 
-1. PN532 mit **3,3 V** versorgen; GND gemeinsam.
-2. SDA/SCL nicht vertauscht; Pull-ups prüfen.
-3. DIP-Schalter auf I2C: `SEL0=1`, `SEL1=0`.
+1. PN532 mit **3,3 V** versorgen; GND gemeinsam. 5 V nur an VCC, nie an SDA/SCL.
+2. SDA/SCL nicht vertauscht; Pull-ups prüfen (bei langen Leitungen 4,7–10 kΩ nach 3,3 V).
+3. Modusschalter auf I2C: `SEL0=1`, `SEL1=0` (Beschriftung der Platine prüfen).
 4. `sudo i2cdetect -y 1` muss `24` zeigen.
-5. Adresse in der Integration: `36` (dezimal) bzw. `0x24`.
+5. Adresse in der Integration: `36` (dezimal) bzw. `0x24`. `24` wäre `0x18` und ist falsch.
 
 Nach drei Fehlversuchen meldet der Binärsensor **offline**. Die Integration versucht automatisch weiter und verbindet sich nach Erfolg wieder.
+
+## `Pn532TimeoutError` / PN532 wird nicht bereit
+
+- `sudo i2ctransfer -y 1 r1@0x24`: `0x01` = bereit, `0x00` = beschäftigt oder keine Antwort. Wiederholt `0x00` → Strom, Modusschalter und Reset prüfen.
+- ACK-Test (danach den PN532 kurz stromlos machen):
+
+  ```bash
+  sudo i2ctransfer -y 1 w9@0x24 0x00 0x00 0xff 0x02 0xfe 0xd4 0x02 0x2a 0x00
+  sleep 0.1
+  sudo i2ctransfer -y 1 r7@0x24
+  ```
+
+  Erwartet: `0x01 0x00 0x00 0xff 0x00 0xff 0x00`. Bei `0x00 ...` oder einem I2C-Fehler liegt es nicht an der Frame-Auswertung.
+- `dmesg | grep -i i2c` auf `clock stretch timeout`, `NAK` oder `error` prüfen.
+- Bei der Bridge Add-on-Protokoll und `/health` prüfen.
 
 ## Bridge wird nicht gefunden
 
