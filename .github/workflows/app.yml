@@ -35,14 +35,15 @@ jobs:
   build:
     name: Build app image
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
 
-      - name: Build app image
-        uses: home-assistant/builder@2026.02.1
-        with:
-          args: |
-            --amd64 \
-            --target /data/nfc_reader_i2c_bridge
+      - name: Build the app image
+        run: docker build --tag nfc-reader-i2c-bridge:ci nfc_reader_i2c_bridge
+
+      - name: Inspect the image
+        run: |
+          docker image inspect nfc-reader-i2c-bridge:ci --format '{{.Config.Cmd}}'
+          docker run --rm --entrypoint python nfc-reader-i2c-bridge:ci -c "import bridge, gpio_backend; print('entrypoints importable')"
