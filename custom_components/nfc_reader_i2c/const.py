@@ -24,12 +24,20 @@ CONF_FEEDBACK_CONTROLLER: Final = "feedback_controller"
 CONF_PI_GPIOCHIP: Final = "pi_gpiochip"
 CONF_BUZZER_PIN: Final = "buzzer_pin"
 CONF_LED_PIN: Final = "led_pin"
+CONF_LED2_PIN: Final = "led2_pin"
+CONF_LED2_ROLE: Final = "led2_role"
+CONF_LED3_PIN: Final = "led3_pin"
+CONF_LED3_ROLE: Final = "led3_role"
 CONF_ACTIVE_LOW: Final = "active_low"
 CONF_SUCCESS_BEEPS: Final = "success_beeps"
 CONF_UNKNOWN_BEEPS: Final = "unknown_beeps"
 CONF_ERROR_BEEPS: Final = "error_beeps"
 CONF_BEEP_DURATION: Final = "beep_duration"
 CONF_BEEP_PAUSE: Final = "beep_pause"
+CONF_FEEDBACK_TYPE: Final = "feedback_type"
+CONF_FEEDBACK_SCRIPT_SUCCESS: Final = "feedback_script_success"
+CONF_FEEDBACK_SCRIPT_UNKNOWN: Final = "feedback_script_unknown"
+CONF_FEEDBACK_SCRIPT_ERROR: Final = "feedback_script_error"
 
 CONF_TAG_ID: Final = "tag_id"
 CONF_ACTIONS: Final = "actions"
@@ -49,6 +57,16 @@ CONNECTION_BRIDGE: Final = "bridge"
 CONNECTION_OPTIONS: Final = (CONNECTION_DIRECT, CONNECTION_BRIDGE)
 DEFAULT_BEEP_DURATION: Final = 80
 DEFAULT_BEEP_PAUSE: Final = 80
+
+FEEDBACK_TYPE_BUZZER: Final = "buzzer"
+FEEDBACK_TYPE_LED: Final = "led"
+FEEDBACK_TYPE_SCRIPT: Final = "script"
+FEEDBACK_TYPE_OPTIONS: Final = (
+    FEEDBACK_TYPE_BUZZER,
+    FEEDBACK_TYPE_LED,
+    FEEDBACK_TYPE_SCRIPT,
+)
+DEFAULT_FEEDBACK_TYPE: Final = FEEDBACK_TYPE_BUZZER
 
 PIN_NONE: Final = "none"
 PIN_P32: Final = "P32"
@@ -77,6 +95,18 @@ PATTERN_UNKNOWN: Final = "unknown"
 PATTERN_ERROR: Final = "error"
 PATTERN_OPTIONS: Final = (PATTERN_SUCCESS, PATTERN_UNKNOWN, PATTERN_ERROR)
 
+# Extra LED meanings. The first three reuse the feedback patterns, so the
+# configured pulse counts also apply to an LED assigned to that event.
+ROLE_NONE: Final = "none"
+ROLE_FAULT: Final = "fault"
+LED_ROLE_OPTIONS: Final = (
+    ROLE_NONE,
+    PATTERN_SUCCESS,
+    PATTERN_UNKNOWN,
+    PATTERN_ERROR,
+    ROLE_FAULT,
+)
+
 SERVICE_BEEP: Final = "beep"
 ATTR_PATTERN: Final = "pattern"
 
@@ -103,15 +133,23 @@ class ReaderOptions:
     debounce_seconds: float = DEFAULT_DEBOUNCE
     feedback_enabled: bool = False
     feedback_controller: str = DEFAULT_FEEDBACK_CONTROLLER
+    feedback_type: str = DEFAULT_FEEDBACK_TYPE
     pi_gpiochip: int = DEFAULT_PI_GPIOCHIP
     buzzer_pin: str = PIN_NONE
     led_pin: str = PIN_NONE
+    led2_pin: str = PIN_NONE
+    led2_role: str = ROLE_NONE
+    led3_pin: str = PIN_NONE
+    led3_role: str = ROLE_NONE
     active_low: bool = False
     success_beeps: int = 1
     unknown_beeps: int = 2
     error_beeps: int = 3
     beep_duration: int = DEFAULT_BEEP_DURATION
     beep_pause: int = DEFAULT_BEEP_PAUSE
+    feedback_script_success: str = ""
+    feedback_script_unknown: str = ""
+    feedback_script_error: str = ""
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any] | None) -> "ReaderOptions":
@@ -139,13 +177,29 @@ class ReaderOptions:
                 return default
             return max(low, min(high, value))
 
+        def _str(key: str, default: str = "") -> str:
+            value = values.get(key, default)
+            if value is None:
+                return ""
+            if isinstance(value, str):
+                return value.strip()
+            return str(value)
+
         def _pin(key: str) -> str:
             value = str(values.get(key, PIN_NONE))
             return value if value in PIN_OPTIONS else PIN_NONE
 
+        def _role(key: str) -> str:
+            value = str(values.get(key, ROLE_NONE))
+            return value if value in LED_ROLE_OPTIONS else ROLE_NONE
+
         def _controller(key: str, default: str) -> str:
             value = str(values.get(key, default))
             return value if value in CONTROLLER_OPTIONS else default
+
+        def _feedback_type(key: str, default: str) -> str:
+            value = str(values.get(key, default))
+            return value if value in FEEDBACK_TYPE_OPTIONS else default
 
         return cls(
             debug=_bool(CONF_DEBUG, False),
@@ -155,15 +209,23 @@ class ReaderOptions:
             feedback_controller=_controller(
                 CONF_FEEDBACK_CONTROLLER, DEFAULT_FEEDBACK_CONTROLLER
             ),
+            feedback_type=_feedback_type(CONF_FEEDBACK_TYPE, DEFAULT_FEEDBACK_TYPE),
             pi_gpiochip=_int(CONF_PI_GPIOCHIP, DEFAULT_PI_GPIOCHIP, 0, 7),
             buzzer_pin=_pin(CONF_BUZZER_PIN),
             led_pin=_pin(CONF_LED_PIN),
+            led2_pin=_pin(CONF_LED2_PIN),
+            led2_role=_role(CONF_LED2_ROLE),
+            led3_pin=_pin(CONF_LED3_PIN),
+            led3_role=_role(CONF_LED3_ROLE),
             active_low=_bool(CONF_ACTIVE_LOW, False),
             success_beeps=_int(CONF_SUCCESS_BEEPS, 1, 0, 5),
             unknown_beeps=_int(CONF_UNKNOWN_BEEPS, 2, 0, 5),
             error_beeps=_int(CONF_ERROR_BEEPS, 3, 0, 5),
             beep_duration=_int(CONF_BEEP_DURATION, DEFAULT_BEEP_DURATION, 20, 1000),
             beep_pause=_int(CONF_BEEP_PAUSE, DEFAULT_BEEP_PAUSE, 20, 1000),
+            feedback_script_success=_str(CONF_FEEDBACK_SCRIPT_SUCCESS),
+            feedback_script_unknown=_str(CONF_FEEDBACK_SCRIPT_UNKNOWN),
+            feedback_script_error=_str(CONF_FEEDBACK_SCRIPT_ERROR),
         )
 
     def as_mapping(self) -> dict[str, Any]:
@@ -178,10 +240,18 @@ class ReaderOptions:
             CONF_PI_GPIOCHIP: self.pi_gpiochip,
             CONF_BUZZER_PIN: self.buzzer_pin,
             CONF_LED_PIN: self.led_pin,
+            CONF_LED2_PIN: self.led2_pin,
+            CONF_LED2_ROLE: self.led2_role,
+            CONF_LED3_PIN: self.led3_pin,
+            CONF_LED3_ROLE: self.led3_role,
             CONF_ACTIVE_LOW: self.active_low,
             CONF_SUCCESS_BEEPS: self.success_beeps,
             CONF_UNKNOWN_BEEPS: self.unknown_beeps,
             CONF_ERROR_BEEPS: self.error_beeps,
             CONF_BEEP_DURATION: self.beep_duration,
             CONF_BEEP_PAUSE: self.beep_pause,
+            CONF_FEEDBACK_TYPE: self.feedback_type,
+            CONF_FEEDBACK_SCRIPT_SUCCESS: self.feedback_script_success,
+            CONF_FEEDBACK_SCRIPT_UNKNOWN: self.feedback_script_unknown,
+            CONF_FEEDBACK_SCRIPT_ERROR: self.feedback_script_error,
         }

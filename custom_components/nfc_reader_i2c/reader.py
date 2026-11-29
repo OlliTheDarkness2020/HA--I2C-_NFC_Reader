@@ -20,10 +20,11 @@ from .const import (
     CONF_BRIDGE_URL,
     CONF_CONNECTION,
     CONNECTION_BRIDGE,
-    CONTROLLER_RASPBERRY_PI,
+    CONTROLLER_PN532,
     DOMAIN,
     EVENT_TAG_SCANNED,
     EVENT_UNKNOWN_TAG,
+    FEEDBACK_TYPE_SCRIPT,
     MAX_NDEF_BYTES,
     NDEF_READ_TIMEOUT,
     PATTERN_ERROR,
@@ -34,7 +35,9 @@ from .const import (
 )
 from .feedback import (
     build_feedback_sequence,
-    pi_feedback_pins,
+    fault_pins,
+    feedback_script_data,
+    pi_output_values,
     pn532_output_value,
 )
 from .gpio import GpioError, LinuxGpioOutput
@@ -84,6 +87,7 @@ class NfcReaderManager:
         self._feedback_lock = asyncio.Lock()
         self._pi_gpio: LinuxGpioOutput | BridgeGpioOutput | None = None
         self._pi_gpio_key: tuple[Any, ...] | None = None
+        self._fault_active = False
         self._task: asyncio.Task[None] | None = None
         self._action_tasks: set[asyncio.Task[None]] = set()
         self._listeners: list[Callable[[], None]] = []
@@ -179,6 +183,7 @@ class NfcReaderManager:
 
         await self._async_close()
         await self._async_close_pi_gpio()
+        self._fault_active = False
 
     @callback
     def async_apply_options(self, options: Mapping[str, Any]) -> None:
@@ -187,16 +192,16 @@ class NfcReaderManager:
         previous = self.options
         self.options = ReaderOptions.from_mapping(options)
         self._presence.debounce_seconds = self.options.debounce_seconds
+        self._notify()
         if self._pi_gpio is not None and (
             not self.options.feedback_enabled
             or self._pi_feedback_changed(previous, self.options)
         ):
             self.hass.async_create_task(
-                self._async_close_pi_gpio(),
-                name=f"{DOMAIN}_close_pi_gpio",
+                self._async_refresh_pi_gpio(),
+                name=f"{DOMAIN}_refresh_pi_gpio",
                 eager_start=True,
             )
-        self._notify()
 
     @callback
     def async_add_listener(
@@ -223,24 +228,68 @@ class NfcReaderManager:
 
         self._event_callback = event_callback
 
-    async def async_play_feedback(self, pattern: str) -> None:
-        """Play a configured buzzer/LED pattern."""
+    async def async_play_feedback(
+        self,
+        pattern: str,
+        variables: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Play a configured pattern or run the feedback script."""
 
         options = self.options
+        if not options.feedback_enabled:
+            return
+
+        if options.feedback_type == FEEDBACK_TYPE_SCRIPT:
+            await self._async_run_feedback_script(pattern, variables)
+            return
+
         sequence = build_feedback_sequence(pattern, options)
         if not sequence:
             return
 
+        use_pn532 = options.feedback_controller == CONTROLLER_PN532
         async with self._feedback_lock:
             for step in sequence:
-                if options.feedback_controller == CONTROLLER_RASPBERRY_PI:
-                    await self._async_write_pi_gpio(step.active, options)
-                else:
+                if use_pn532:
                     await self._async_write_pn532_gpio(
                         pn532_output_value(step.active, options)
                     )
+                values = pi_output_values(
+                    step.active,
+                    pattern,
+                    options,
+                    self._fault_active,
+                )
+                if values:
+                    await self._async_write_pi_gpio(values)
                 if step.delay > 0:
                     await asyncio.sleep(step.delay)
+
+    async def _async_run_feedback_script(
+        self,
+        pattern: str,
+        variables: Mapping[str, Any] | None,
+    ) -> None:
+        """Run the script configured for a feedback pattern."""
+
+        data = feedback_script_data(pattern, self.options, variables)
+        if data is None:
+            return
+
+        try:
+            await self.hass.services.async_call(
+                "script",
+                "turn_on",
+                data,
+                blocking=False,
+            )
+        except Exception:  # noqa: BLE001 - feedback must not stop the polling loop
+            _LOGGER.warning(
+                "Could not run feedback script %s for %s",
+                data["entity_id"],
+                pattern,
+                exc_info=True,
+            )
 
     async def _run(self) -> None:
         """Poll the reader until cancelled."""
@@ -259,6 +308,7 @@ class NfcReaderManager:
                 self._failures = 0
                 self._connected = True
                 self._notify()
+                await self._async_apply_fault_indicator(False)
 
             if scan is not None:
                 try:
@@ -414,7 +464,7 @@ class NfcReaderManager:
                 scan.uid,
                 self._last_mapping,
             )
-            await self.async_play_feedback(PATTERN_SUCCESS)
+            await self.async_play_feedback(PATTERN_SUCCESS, variables)
             return
 
         self.hass.bus.async_fire(EVENT_UNKNOWN_TAG, event_data)
@@ -422,7 +472,7 @@ class NfcReaderManager:
             self._event_callback("unknown_tag", event_data)
 
         _LOGGER.info("NFC tag %s scanned (no mapping)", scan.uid)
-        await self.async_play_feedback(PATTERN_UNKNOWN)
+        await self.async_play_feedback(PATTERN_UNKNOWN, variables)
 
     async def _async_run_mapping(
         self,
@@ -437,7 +487,7 @@ class NfcReaderManager:
             raise
         except Exception:  # noqa: BLE001 - user actions can fail in many ways
             _LOGGER.exception("NFC mapping %s failed", mapping.unique_id)
-            await self.async_play_feedback(PATTERN_ERROR)
+            await self.async_play_feedback(PATTERN_ERROR, variables)
 
     async def _async_write_pn532_gpio(self, value: int) -> None:
         """Write a PN532 P3 value without failing the polling loop."""
@@ -455,14 +505,11 @@ class NfcReaderManager:
             except (OSError, Pn532Error) as err:
                 _LOGGER.debug("Could not write PN532 GPIO: %s", err)
 
-    async def _async_write_pi_gpio(
-        self,
-        active: bool,
-        options: ReaderOptions,
-    ) -> None:
+    async def _async_write_pi_gpio(self, values: Mapping[int, bool]) -> None:
         """Write the Raspberry Pi feedback lines without failing the scan."""
 
-        pins = pi_feedback_pins(options)
+        options = self.options
+        pins = tuple(sorted(values))
         if not pins:
             return
 
@@ -490,7 +537,7 @@ class NfcReaderManager:
                     )
                 self._pi_gpio_key = config
             self._pi_gpio.configure(pins)
-            self._pi_gpio.write({pin: active for pin in pins})
+            self._pi_gpio.write({pin: bool(values.get(pin, False)) for pin in pins})
 
         try:
             await self.hass.async_add_executor_job(_write)
@@ -501,13 +548,44 @@ class NfcReaderManager:
             )
 
     async def _async_close_pi_gpio(self) -> None:
-        """Release Raspberry Pi GPIO lines."""
+        """Release Raspberry Pi GPIO lines and leave the outputs inactive."""
 
         async with self._feedback_lock:
             gpio, self._pi_gpio = self._pi_gpio, None
             self._pi_gpio_key = None
-            if gpio is not None:
-                await self.hass.async_add_executor_job(gpio.close)
+            if gpio is None:
+                return
+            try:
+                if gpio.pins:
+                    await self.hass.async_add_executor_job(
+                        gpio.write,
+                        {pin: False for pin in gpio.pins},
+                    )
+            except (OSError, GpioError, ValueError) as err:
+                _LOGGER.debug("Could not reset Raspberry Pi GPIO outputs: %s", err)
+            await self.hass.async_add_executor_job(gpio.close)
+
+    async def _async_refresh_pi_gpio(self) -> None:
+        """Reopen the Raspberry Pi lines after an option change."""
+
+        self._fault_active = False
+        await self._async_close_pi_gpio()
+        if fault_pins(self.options):
+            await self._async_apply_fault_indicator(not self._connected)
+
+    async def _async_apply_fault_indicator(self, active: bool) -> None:
+        """Drive the fault LED after a connection state change."""
+
+        if active == self._fault_active:
+            return
+        self._fault_active = active
+        options = self.options
+        if not options.feedback_enabled or not fault_pins(options):
+            return
+        async with self._feedback_lock:
+            values = pi_output_values(False, "", options, active)
+            if values:
+                await self._async_write_pi_gpio(values)
 
     @staticmethod
     def _pi_feedback_changed(
@@ -522,12 +600,20 @@ class NfcReaderManager:
             previous.active_low,
             previous.buzzer_pin,
             previous.led_pin,
+            previous.led2_pin,
+            previous.led2_role,
+            previous.led3_pin,
+            previous.led3_role,
         ) != (
             current.feedback_controller,
             current.pi_gpiochip,
             current.active_low,
             current.buzzer_pin,
             current.led_pin,
+            current.led2_pin,
+            current.led2_role,
+            current.led3_pin,
+            current.led3_role,
         )
 
     async def _async_handle_failure(self, err: Exception) -> None:
@@ -550,6 +636,7 @@ class NfcReaderManager:
         if self._connected and self._failures >= FAILURE_THRESHOLD:
             self._connected = False
             self._notify()
+            await self._async_apply_fault_indicator(True)
 
         await self._async_close()
 

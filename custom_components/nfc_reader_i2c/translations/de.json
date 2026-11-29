@@ -61,8 +61,11 @@
           "debounce_seconds": "Entprellzeit",
           "feedback_enabled": "Rückmeldung aktivieren",
           "feedback_controller": "GPIO-Controller",
+          "feedback_type": "Rückmeldungsart",
           "buzzer_pin": "Buzzer-Pin",
           "led_pin": "LED-Pin",
+          "led2_pin": "LED 2 – Pin",
+          "led3_pin": "LED 3 – Pin",
           "pi_gpiochip": "Raspberry-Pi-GPIO-Chip",
           "active_low": "Active-Low-Ausgänge",
           "success_beeps": "Pulse bei Erfolg",
@@ -77,8 +80,11 @@
           "debounce_seconds": "Mindestzeit nach dem Entfernen, bevor derselbe Tag erneut auslösen kann.",
           "feedback_enabled": "Den ausgewählten GPIO-Controller für Buzzer- oder LED-Rückmeldung verwenden.",
           "feedback_controller": "Den Controller für die Rückmeldung wählen. PN532 nutzt seine eigenen P32/P34-Pins; der Raspberry Pi nutzt BCM-GPIO-Leitungen.",
+          "feedback_type": "Buzzer und LED steuern die konfigurierten GPIO-Ausgänge, nur LED lässt den Buzzer aus, Script führt statt der GPIO-Rückmeldung ein Script aus. Die Störungs-LED bleibt in jedem Modus aktiv.",
           "buzzer_pin": "Rückmeldungs-Pin: P32/P34 für den PN532 oder GPIO4 bis GPIO27 für den Raspberry Pi. `none` deaktiviert diesen Ausgang.",
           "led_pin": "Rückmeldungs-Pin: P32/P34 für den PN532 oder GPIO4 bis GPIO27 für den Raspberry Pi. `none` deaktiviert diesen Ausgang.",
+          "led2_pin": "Optionale zweite LED an einem Raspberry-Pi-GPIO (GPIO4 bis GPIO27). Sie wird immer über den Raspberry Pi angesteuert, auch wenn Buzzer und erste LED die PN532-Pins nutzen. `none` deaktiviert sie.",
+          "led3_pin": "Optionale dritte LED an einem Raspberry-Pi-GPIO (GPIO4 bis GPIO27). Sie wird immer über den Raspberry Pi angesteuert, auch wenn Buzzer und erste LED die PN532-Pins nutzen. `none` deaktiviert sie.",
           "pi_gpiochip": "GPIO-Chipnummer für direktes Raspberry-Pi-Feedback (0 beim Raspberry Pi 4; beim Raspberry Pi 5 ggf. 4). Bei Feedback über die HAOS-Bridge wird sie ignoriert.",
           "active_low": "Ausgänge invertieren, wenn Buzzer oder LED active-low sind.",
           "success_beeps": "Anzahl der Pulse, wenn eine Zuordnung ausgeführt wird.",
@@ -87,10 +93,41 @@
           "beep_duration": "Länge eines Pulses in Millisekunden.",
           "beep_pause": "Pause zwischen den Pulsen in Millisekunden."
         }
+      },
+      "led_roles": {
+        "title": "LED-Bedeutungen",
+        "description": "Angezeigt werden nur Zusatz-LEDs mit gewähltem Pin. Lege fest, was jede von ihnen signalisiert.",
+        "data": {
+          "led2_role": "LED 2 – Bedeutung",
+          "led3_role": "LED 3 – Bedeutung"
+        },
+        "data_description": {
+          "led2_role": "Was die zweite LED signalisiert: OK nach ausgeführter Zuordnung, unbekannter Tag, Fehler bei fehlgeschlagener Aktion oder Störung, solange der Leser nicht erreichbar ist (Dauerlicht).",
+          "led3_role": "Was die dritte LED signalisiert: OK nach ausgeführter Zuordnung, unbekannter Tag, Fehler bei fehlgeschlagener Aktion oder Störung, solange der Leser nicht erreichbar ist (Dauerlicht)."
+        }
+      },
+      "feedback_scripts": {
+        "title": "Script-Rückmeldung",
+        "description": "Wähle das Script für jedes Ereignis. Leere Felder bedeuten, dass dieses Ereignis kein Script ausführt.",
+        "data": {
+          "feedback_script_success": "Script bei Erfolg",
+          "feedback_script_unknown": "Script bei unbekanntem Tag",
+          "feedback_script_error": "Script bei Fehler"
+        },
+        "data_description": {
+          "feedback_script_success": "Läuft nach einer ausgeführten Zuordnung. Tag-Daten und der Mustername werden als Script-Variablen übergeben.",
+          "feedback_script_unknown": "Läuft, wenn keine Zuordnung zum Tag passt. Tag-Daten und der Mustername werden als Script-Variablen übergeben.",
+          "feedback_script_error": "Läuft, wenn eine Aktion der Zuordnung fehlgeschlagen ist. Tag-Daten und der Mustername werden als Script-Variablen übergeben."
+        }
       }
     },
     "error": {
-      "wrong_controller_pin": "Der ausgewählte Pin gehört nicht zum ausgewählten GPIO-Controller. Wähle P32/P34 für den PN532 oder einen GPIO-Pin für den Raspberry Pi."
+      "wrong_controller_pin": "Der ausgewählte Pin gehört nicht zum ausgewählten GPIO-Controller. Wähle P32/P34 für den PN532 oder einen GPIO-Pin für den Raspberry Pi.",
+      "led_requires_gpio": "LED 2 und LED 3 müssen einen Raspberry-Pi-GPIO-Pin nutzen (GPIO4 bis GPIO27).",
+      "led_role_required": "Wähle für jede konfigurierte Zusatz-LED eine Bedeutung oder setze ihren Pin auf `none`.",
+      "duplicate_feedback_pin": "Jeder Rückmeldungs-Ausgang benötigt einen eigenen Pin.",
+      "feedback_script_missing": "Wähle mindestens ein Script für die Script-Rückmeldung oder eine andere Rückmeldungsart.",
+      "feedback_script_invalid": "Wähle eine Script-Entität (script.*) für die Script-Rückmeldung."
     }
   },
   "config_subentries": {
@@ -172,7 +209,7 @@
   "services": {
     "beep": {
       "name": "Rückmeldung abspielen",
-      "description": "Ein Buzzer- oder LED-Muster am ausgewählten GPIO-Controller abspielen.",
+      "description": "Die Rückmeldung für ein Muster abspielen: Buzzer- und LED-Pulse oder das konfigurierte Script.",
       "fields": {
         "pattern": {
           "name": "Muster",

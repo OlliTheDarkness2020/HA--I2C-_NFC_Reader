@@ -71,7 +71,7 @@ Die Integration unterstützt **direktes I2C** (Supervised/Container) und die **H
 - **NDEF-Lesen** für NFC Forum Type 2 (NTAG, Mifare Ultralight): Text-, URI- und MIME-Text-Records.
 - **Debug-Modus** – Chip- und NDEF-Daten anzeigen, ohne Zuordnungen, Events oder Feedback auszuführen.
 - **Entitäten** für letzten Tag, Verbindung und Scan-Events.
-- **Optionales Feedback** über PN532-GPIO oder Raspberry-Pi-GPIO.
+- **Optionales Feedback** über PN532-GPIO oder Raspberry-Pi-GPIO, mit bis zu drei LEDs und frei wählbarer Bedeutung (OK, Unbekannter Tag, Fehler, Störung).
 - **Live-Optionen** ohne Neustart oder Reload.
 - **Diagnose-Download** für die Fehlersuche.
 
@@ -308,8 +308,13 @@ Die Optionen sind unter **Einstellungen → Geräte & Dienste → NFC Reader (I2
 | Entprellzeit | `2,0 s` | Mindestabstand, bevor derselbe Tag erneut auslöst (0–30 s) |
 | Rückmeldung aktivieren | aus | Buzzer/LED über den gewählten GPIO-Controller ansteuern |
 | GPIO-Controller | `PN532` | `PN532` (P32/P34) oder `Raspberry Pi` (BCM-GPIO; direkt oder über die Bridge) |
+| Rückmeldungsart | `Buzzer und LED` | `Buzzer und LED`, `Nur LED` oder `Script` |
 | Buzzer-Pin | `none` | `P32`/`P34` für PN532 oder `GPIO4`–`GPIO27` für Raspberry Pi |
 | LED-Pin | `none` | `P32`/`P34` für PN532 oder `GPIO4`–`GPIO27` für Raspberry Pi |
+| LED 2 – Pin | `none` | Optional: Raspberry-Pi-GPIO `GPIO4`–`GPIO27` |
+| LED 2 – Bedeutung | – | Wird im zweiten Schritt abgefragt, sobald ein Pin gewählt ist; `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
+| LED 3 – Pin | `none` | Optional: Raspberry-Pi-GPIO `GPIO4`–`GPIO27` |
+| LED 3 – Bedeutung | – | Wird im zweiten Schritt abgefragt, sobald ein Pin gewählt ist; `OK`, `Unbekannter Tag`, `Fehler` oder `Störung` |
 | Raspberry-Pi-GPIO-Chip | `0` | `/dev/gpiochipN` für direkte Nutzung; Pi 4 = 0, Pi 5 ggf. 4. Bei der Bridge wählt die Bridge-App den Chip. |
 | Active-Low-Ausgänge | aus | Logik invertieren, wenn Buzzer/LED bei LOW aktiv sind |
 | Pulse bei Erfolg | `1` | Anzahl der Pulse nach einer ausgeführten Zuordnung (0–5) |
@@ -317,6 +322,31 @@ Die Optionen sind unter **Einstellungen → Geräte & Dienste → NFC Reader (I2
 | Pulse bei Fehler | `3` | Anzahl der Pulse, wenn eine Aktion fehlschlägt (0–5) |
 | Pulsdauer | `80 ms` | Länge eines Pulses (20–1000 ms) |
 | Pause zwischen Pulsen | `80 ms` | Pause zwischen Pulsen (20–1000 ms) |
+
+#### Zweite und dritte LED
+
+LED 2 und LED 3 sind optional. Sie hängen immer an Raspberry-Pi-GPIOs (direkt oder über die Bridge), auch wenn Buzzer und LED 1 die PN532-Pins P32/P34 nutzen. So zeigt die Störungs-LED den Zustand des Lesers auch dann an, wenn der PN532 selbst nicht antwortet.
+
+| Bedeutung | Verhalten |
+|---|---|
+| OK | Pulsmuster nach einer ausgeführten Zuordnung |
+| Unbekannter Tag | Pulsmuster, wenn keine Zuordnung passt |
+| Fehler | Pulsmuster, wenn eine Aktion fehlschlägt |
+| Störung | Dauerlicht, solange der Leser nicht erreichbar ist; aus nach der Wiederverbindung |
+
+Die Bedeutung wird erst auf der zweiten Seite der Optionen abgefragt, und nur für LEDs, deren Pin nicht `none` ist. Für eine neue LED ist `OK` vorausgewählt.
+
+Pulsanzahl, Pulsdauer und Pause gelten wie bei Buzzer und LED 1. Die Störungs-LED bleibt auch im Debug-Modus aktiv, weil sie den Hardwarezustand anzeigt.
+
+#### Rückmeldungsart und Scripts
+
+| Art | Verhalten |
+|---|---|
+| `Buzzer und LED` | Buzzer und LED 1 pulsieren, Zusatz-LEDs signalisieren ihre Bedeutung (Standard) |
+| `Nur LED` | Wie `Buzzer und LED`, aber der Buzzer bleibt aus |
+| `Script` | Keine GPIO-Pulse; stattdessen läuft je Ereignis ein Script |
+
+Bei `Script` fragt ein dritter Optionsschritt je Ereignis eine Script-Entität ab: Erfolg, unbekannter Tag und Fehler. Mindestens ein Script muss gesetzt sein, leere Felder bedeuten kein Script für dieses Ereignis. Das Script wird über `script.turn_on` ohne Blockieren gestartet und erhält die Tag-Daten als Variablen (`tag_id`, `uid`, `tag_type`, `atqa`, `sak`, `timestamp`, `ndef_text`, `ndef_uri`, `ndef_records`, `ndef_size`, `ndef_error`, `mapped`, `mapping`) sowie `pattern` mit `success`, `unknown` oder `error`. Eine LED mit der Bedeutung **Störung** bleibt in jeder Rückmeldungsart aktiv.
 
 #### Debug-Modus
 
@@ -326,8 +356,7 @@ Der Debug-Modus ist zum Erlernen und Prüfen neuer Tags gedacht:
 - Der Sensor **Letzter Tag** wird aktualisiert; zusätzlich erscheinen `uid_bytes`, `ndef_raw` und `debug` als Attribute.
 - Es werden **keine** Zuordnungen ausgeführt.
 - Es werden **keine** Bus-Events und **keine** Event-Entitäten ausgelöst.
-- Es wird **keine** Rückmeldung (Buzzer/LED) gegeben.
-- Es werden **keine** Tags im Home-Assistant-Tag-Register angelegt.
+- Es wird **keine** Rückmeldung (Buzzer/LED/Script) gegeben.
 
 Ablauf zum Anlegen einer Zuordnung:
 
@@ -434,7 +463,7 @@ data:
   pattern: success   # success | unknown | error
 ```
 
-Der Dienst spielt das gewählte Muster auf allen eingerichteten Lesern. Ohne aktivierte Rückmeldung oder ohne konfigurierte Pins ist er ein No-op. Der Button **Signal testen** verwendet `success`.
+Der Dienst spielt das gewählte Muster auf allen eingerichteten Lesern. Ohne aktivierte Rückmeldung ist er ein No-op; bei der Rückmeldungsart `Script` startet er das Script des Musters. Der Button **Signal testen** verwendet `success`.
 
 #### Variablen in Zuordnungs-Aktionen
 
@@ -557,7 +586,7 @@ Mögliche Werte für `ndef_error`:
 
 #### Rückmeldung funktioniert nicht
 
-- Rückmeldung aktivieren, den passenden **GPIO-Controller** wählen und mindestens einen Pin (Buzzer oder LED) auswählen.
+- Rückmeldung aktivieren, den passenden **GPIO-Controller** wählen und mindestens einen Pin (Buzzer oder LED) auswählen. Bei der Rückmeldungsart `Script` genügt ein eingetragenes Script, Pins sind dann nicht nötig.
 - Bei PN532: `P32`/`P34` wählen; P32 wird auf manchen Boards für REQ/Wakeup genutzt, dann P34 verwenden.
 - Bei Raspberry Pi: BCM-Pin `GPIO4`–`GPIO27` wählen und prüfen, ob `/dev/gpiochip0` im Core-Container sichtbar ist.
 - Active-Low passend zur Hardware setzen.
@@ -647,7 +676,7 @@ The integration supports **direct I2C** (Supervised/container) and the **HAOS ap
 - **NDEF reading** for NFC Forum Type 2 (NTAG, Mifare Ultralight): text, URI, and MIME text records.
 - **Debug mode** – show chip and NDEF data without running mappings, events, or feedback.
 - **Entities** for the last tag, connectivity, and scan events.
-- **Optional feedback** through PN532 GPIO or Raspberry Pi GPIO.
+- **Optional feedback** through PN532 GPIO or Raspberry Pi GPIO, with up to three LEDs and selectable meanings (OK, unknown tag, error, fault).
 - **Live options** without a restart or reload.
 - **Diagnostics download** for troubleshooting.
 
@@ -882,8 +911,13 @@ Open **Settings → Devices & services → NFC Reader (I2C) → Configure**. Cha
 | Debounce time | `2.0 s` | Minimum interval before the same tag triggers again (0–30 s) |
 | Enable feedback | off | Drive a buzzer/LED through the selected GPIO controller |
 | GPIO controller | `PN532` | `PN532` (P32/P34) or `Raspberry Pi` (BCM GPIO; direct or through the bridge) |
+| Feedback type | `Buzzer and LED` | `Buzzer and LED`, `LED only`, or `Script` |
 | Buzzer pin | `none` | `P32`/`P34` for PN532 or `GPIO4`–`GPIO27` for Raspberry Pi |
 | LED pin | `none` | `P32`/`P34` for PN532 or `GPIO4`–`GPIO27` for Raspberry Pi |
+| LED 2 pin | `none` | Optional: Raspberry Pi GPIO `GPIO4`–`GPIO27` |
+| LED 2 meaning | – | Asked on a second step once a pin is set; `OK`, `Unknown tag`, `Error`, or `Fault` |
+| LED 3 pin | `none` | Optional: Raspberry Pi GPIO `GPIO4`–`GPIO27` |
+| LED 3 meaning | – | Asked on a second step once a pin is set; `OK`, `Unknown tag`, `Error`, or `Fault` |
 | Raspberry Pi GPIO chip | `0` | `/dev/gpiochipN` for direct use; Pi 4 = 0, Pi 5 may be 4. The bridge app selects the chip in bridge mode. |
 | Active low outputs | off | Invert the outputs for active-low hardware |
 | Success pulses | `1` | Pulses after a mapping runs (0–5) |
@@ -892,14 +926,38 @@ Open **Settings → Devices & services → NFC Reader (I2C) → Configure**. Cha
 | Pulse duration | `80 ms` | Length of each pulse (20–1000 ms) |
 | Pause between pulses | `80 ms` | Pause between pulses (20–1000 ms) |
 
+#### Second and third LED
+
+LED 2 and LED 3 are optional. They always use Raspberry Pi GPIOs (directly or through the bridge), even when the buzzer and LED 1 use the PN532 pins P32/P34. This keeps the fault LED working when the PN532 itself does not respond.
+
+| Meaning | Behavior |
+|---|---|
+| OK | Pulse pattern after a mapping runs |
+| Unknown tag | Pulse pattern when no mapping matches |
+| Error | Pulse pattern when an action fails |
+| Fault | Steady light while the reader is offline; off after reconnecting |
+
+The meaning is only asked on the second options step, and only for LEDs whose pin is not `none`. A new LED defaults to `OK`.
+
+Pulse count, duration, and pause apply as for the buzzer and LED 1. The fault LED also stays active in debug mode because it reflects the hardware state.
+
+#### Feedback type and scripts
+
+| Type | Behavior |
+|---|---|
+| `Buzzer and LED` | Buzzer and LED 1 pulse, extra LEDs show their meaning (default) |
+| `LED only` | Same as above, but the buzzer stays off |
+| `Script` | No GPIO pulses; a script runs for each event instead |
+
+With `Script`, a third options step asks for one script entity per event: success, unknown tag, and error. At least one script is required; an empty field means that event runs no script. The script is started with `script.turn_on` without blocking and receives the tag data as variables (`tag_id`, `uid`, `tag_type`, `atqa`, `sak`, `timestamp`, `ndef_text`, `ndef_uri`, `ndef_records`, `ndef_size`, `ndef_error`, `mapped`, `mapping`) plus `pattern` set to `success`, `unknown`, or `error`. A LED with the **Fault** meaning stays active in every feedback type.
+
 #### Debug mode
 
 - Polling and NDEF reading continue.
 - The **Last tag** sensor updates; `debug`, `uid_bytes`, and `ndef_raw` attributes are added.
 - No mappings run.
 - No bus events and no event entity events are fired.
-- No buzzer/LED feedback is played.
-- No Home Assistant tag registry entries are created.
+- No feedback (buzzer/LED/script) is played.
 
 To create a mapping: enable debug, scan the tag, read the UID from the sensor or logs, disable debug, then add the mapping.
 
@@ -1001,7 +1059,7 @@ data:
   pattern: success   # success | unknown | error
 ```
 
-The service plays the selected pattern on all configured readers. It is a no-op if feedback is disabled or no pins are configured. The **Test signal** button uses `success`.
+The service plays the selected pattern on all configured readers. It is a no-op if feedback is disabled; with the `Script` feedback type it runs the script of that pattern. The **Test signal** button uses `success`.
 
 #### Variables in mapping actions
 
@@ -1116,7 +1174,7 @@ Values: `unsupported_tag_type`, `no_ndef`, `invalid_cc`, `unsupported_cc_version
 
 #### No feedback
 
-- Enable feedback, select the matching **GPIO controller**, and select at least one pin (buzzer or LED).
+- Enable feedback, select the matching **GPIO controller**, and select at least one pin (buzzer or LED). With the `Script` feedback type a configured script is enough; pins are not needed.
 - For PN532 use `P32`/`P34`; P32 may be used for REQ/wakeup on some boards, then try P34.
 - For Raspberry Pi use a BCM pin `GPIO4`–`GPIO27` and make sure `/dev/gpiochip0` is visible in the Core container.
 - Set active-low correctly for the hardware.

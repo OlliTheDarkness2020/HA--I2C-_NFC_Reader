@@ -113,6 +113,10 @@ Keine Ausgabe und Exit-Code 0 bedeuten Zugriff. Bei `Permission denied` das Ger�
 |---|---|---|
 | Buzzer | `P32`/`P34` | `GPIO4`–`GPIO27` |
 | LED | `P32`/`P34` | `GPIO4`–`GPIO27` |
+| LED 2 | — | `GPIO4`–`GPIO27` |
+| LED 3 | — | `GPIO4`–`GPIO27` |
+
+LED 2 und LED 3 nutzen immer den Raspberry Pi (direkt oder über die Bridge), auch wenn Buzzer und LED 1 am PN532 hängen.
 
 > [!TIP]
 > Immer gemeinsame Masse verwenden. Die GPIOs nicht direkt mit hohen Lasten belasten.
