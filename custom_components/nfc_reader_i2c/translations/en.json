@@ -198,6 +198,74 @@
           "description": "Which pattern to play."
         }
       }
+    },
+    "write_tag": {
+      "name": "Write NDEF tag",
+      "description": "Write text or a URI to a matching Type 2 tag while it is held on the reader.",
+      "fields": {
+        "tag_id": {
+          "name": "Tag UID",
+          "description": "UID of the target tag. The tag is only written if this UID matches."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Text to write. Provide exactly one of text or uri."
+        },
+        "uri": {
+          "name": "URI",
+          "description": "URI to write. Provide exactly one of text or uri."
+        },
+        "language": {
+          "name": "Language",
+          "description": "BCP 47 language code for text records, for example de or en."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Seconds to wait for the matching tag."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Validate the tag and payload without writing anything."
+        },
+        "force": {
+          "name": "Force",
+          "description": "Allow overwriting existing data that is not recognized as an NDEF TLV."
+        },
+        "entry_id": {
+          "name": "Reader",
+          "description": "Config entry to use when more than one reader is loaded."
+        }
+      }
     }
+  },
+  "exceptions": {
+    "admin_required": "Administrator privileges are required to write NFC tags.",
+    "entry_not_found": "The selected NFC reader entry was not found.",
+    "no_reader": "No NFC reader is loaded.",
+    "entry_id_required": "entry_id is required when more than one reader is loaded.",
+    "payload_ambiguous": "Provide exactly one of text or uri.",
+    "tag_id_invalid": "Invalid tag UID. Use 8, 14 or 20 hexadecimal characters.",
+    "timeout_invalid": "The timeout must be greater than zero.",
+    "unsupported_tag_type": "This tag is not an NFC Forum Type 2 tag and will not be written.",
+    "reader_unavailable": "The PN532 is not reachable.",
+    "wrong_tag": "A different tag was detected instead of {tag_id}. Nothing was written.",
+    "tag_not_found": "Tag {tag_id} was not detected within the timeout.",
+    "cc_truncated": "The tag capability container is incomplete.",
+    "invalid_cc": "The tag has no valid NDEF capability container.",
+    "unsupported_cc_version": "The tag NDEF version is not supported.",
+    "read_protected": "The tag is read-protected, so it cannot be verified safely.",
+    "write_protected": "The tag is write-protected.",
+    "no_ndef": "The tag has no writable NDEF area.",
+    "unformatted_tag": "The data area does not contain a recognizable NDEF structure. Use force=true only if you want to overwrite it.",
+    "capacity_exceeded": "The NDEF message is too large for this tag.",
+    "text_empty": "The text must not be empty.",
+    "language_invalid": "The language code is invalid.",
+    "uri_empty": "The URI must not be empty.",
+    "uri_invalid": "The URI is invalid. An absolute URI with a scheme is expected.",
+    "read_error": "The tag could not be read.",
+    "read_timeout": "Reading the tag took too long.",
+    "write_failed": "Writing failed after {pages_written} page(s). The tag may be partially written.",
+    "verification_failed": "Verification failed after {pages_written} page(s). The tag may be partially written.",
+    "prefix_tlv_present": "Additional TLVs precede the NDEF message. Writing would overwrite them. Use force=true only if that is intended."
   }
 }

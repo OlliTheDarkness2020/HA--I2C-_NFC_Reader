@@ -4,7 +4,7 @@
   <img src="../../assets/icon.svg" width="88" height="88" alt="NFC Reader (I2C)">
 </p>
 
-**PN532 NFC reader over I2C for Home Assistant** – Tags scannen, NDEF lesen und lokale Automatisierungen auslösen.
+**PN532 NFC reader over I2C for Home Assistant** – Tags scannen, NDEF lesen und schreiben sowie lokale Automatisierungen auslösen.
 
 ## Überblick
 
@@ -35,6 +35,7 @@ Die Integration `nfc_reader_i2c` verbindet Home Assistant mit einem PN532 im I2C
 - PN532 über I2C, Bus und Adresse in der GUI konfigurierbar
 - Tag-Zuordnungen mit beliebigen Home-Assistant-Aktionen
 - NDEF-Text, URI und MIME-Text für NFC Forum Type 2
+- NDEF-Schreiben per Dienst mit UID-Prüfung, Testlauf und Read-back-Verifikation
 - Optionaler NDEF-Filter pro Zuordnung
 - Debug-Modus ohne Aktionen, Events oder Feedback
 - Buzzer/LED über PN532-GPIO oder Raspberry Pi GPIO

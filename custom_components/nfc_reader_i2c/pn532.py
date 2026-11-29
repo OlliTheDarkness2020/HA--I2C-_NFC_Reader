@@ -173,6 +173,23 @@ class Pn532I2C:
             raise Pn532FrameError("short MiFare read response")
         return data[1:17]
 
+    def write_mifare_page(self, page: int, data: bytes) -> None:
+        """Write one four-byte MiFare page."""
+
+        if len(data) != 4:
+            raise ValueError("MiFare page data must contain exactly four bytes")
+        if not 0 <= page <= 0xFF:
+            raise ValueError("MiFare page must be between 0 and 255")
+
+        response = self._call(
+            CMD_IN_DATA_EXCHANGE,
+            bytes([0x01, 0xA2, page]) + data,
+        )
+        if not response:
+            raise Pn532FrameError("empty MiFare write response")
+        if response[0] != 0x00:
+            raise Pn532CommandError(CMD_IN_DATA_EXCHANGE, response[0])
+
     def write_gpio(self, p3: int, p7: int = 0, i0i1: int = 0) -> None:
         """Write the PN532 P3/P7 GPIO ports."""
 

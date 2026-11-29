@@ -37,6 +37,13 @@ class PresenceTracker:
         self.last_trigger_at = now
         return True
 
+    def mark_present(self, uid: str, now: float) -> None:
+        """Mark a tag as present without triggering a scan event."""
+
+        self.present_uid = uid
+        self.last_trigger_uid = uid
+        self.last_trigger_at = now
+
     def reset(self) -> None:
         """Forget the currently present tag."""
 

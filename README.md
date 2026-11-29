@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>PN532 NFC reader over I2C for Home Assistant</strong><br>
-  Scan tags, read NDEF, and trigger local automations — no cloud required.
+  Scan tags, read and write NDEF, and trigger local automations — no cloud required.
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@
 
 ### Überblick
 
-Diese Custom Integration verbindet einen lokal per I2C angeschlossenen **PN532**-NFC-Leser mit Home Assistant. Sie pollt im Hintergrund, liest optional NDEF-Inhalte und führt eine konfigurierbare Aktion aus. Einstellungen und Tag-Zuordnungen werden vollständig in der Home-Assistant-Oberfläche gepflegt.
+Diese Custom Integration verbindet einen lokal per I2C angeschlossenen **PN532**-NFC-Leser mit Home Assistant. Sie pollt im Hintergrund, liest optional NDEF-Inhalte, kann NDEF per Dienst schreiben und führt eine konfigurierbare Aktion aus. Einstellungen und Tag-Zuordnungen werden vollständig in der Home-Assistant-Oberfläche gepflegt.
 
 Das Repository enthält zwei Komponenten:
 
@@ -69,6 +69,7 @@ Die Integration unterstützt **direktes I2C** (Supervised/Container) und die **H
 - **Tag-Zuordnungen** – UID auswählen oder eingeben und beliebige Home-Assistant-Aktionen hinterlegen.
 - **NDEF-Filter** – Zuordnung optional nur bei passendem Text oder URI auslösen.
 - **NDEF-Lesen** für NFC Forum Type 2 (NTAG, Mifare Ultralight): Text-, URI- und MIME-Text-Records.
+- **NDEF-Schreiben** per Dienst: Text oder URI auf einen passenden Type-2-Tag schreiben, mit UID-Prüfung, Testlauf und Read-back-Verifikation.
 - **Debug-Modus** – Chip- und NDEF-Daten anzeigen, ohne Zuordnungen, Events oder Feedback auszuführen.
 - **Entitäten** für letzten Tag, Verbindung und Scan-Events.
 - **Optionales Feedback** über PN532-GPIO oder Raspberry-Pi-GPIO, mit bis zu drei LEDs und frei wählbarer Bedeutung (OK, Unbekannter Tag, Fehler, Störung).
@@ -455,6 +456,35 @@ data:
 
 Der Dienst spielt das gewählte Muster auf allen eingerichteten Lesern. Ohne aktivierte Rückmeldung oder ohne konfigurierte Pins ist er ein No-op. Der Button **Signal testen** verwendet `success`.
 
+#### Dienst `nfc_reader_i2c.write_tag`
+
+Schreibt **einen** Text- oder URI-Record auf einen **NFC Forum Type-2-Tag** (NTAG213/215/216, Mifare Ultralight). Der Tag muss während des gesamten Vorgangs am Leser liegen. Die Ziel-UID ist Pflicht: Ein anderer Tag wird niemals beschrieben.
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  tag_id: "04:A2:B3:C4"   # UID des Ziel-Tags, mit oder ohne Doppelpunkte
+  text: "Hallo"            # genau eines von text oder uri
+  language: de             # BCP-47, Standard en
+  timeout: 20              # 5–60 Sekunden
+response_variable: write_result
+```
+
+Für eine URI statt Text `uri: "https://example.com"` verwenden. Ein **Testlauf** prüft Tag und Nutzlast, ohne zu schreiben:
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  tag_id: "04A2B3C4"
+  uri: "https://example.com/tuer"
+  dry_run: true
+```
+
+Nur Home-Assistant-Administratoren dürfen den Dienst aufrufen. Die Antwort enthält `tag_id`, `capacity`, `bytes`, `padded_bytes`, `pages`, `dry_run` und `verified`. Nach dem Schreiben wird der NDEF-TLV byteweise zurückgelesen; erst dann ist `verified: true`. Der Dienst schreibt **nur den NDEF-Bereich ab Seite 4** und fasst UID-, Capability-Container-, Lock- und OTP-Seiten nicht an. Vorhandene NDEF-Daten werden ersetzt; weitere TLVs vor der NDEF-Nachricht werden nur mit `force: true` überschrieben.
+
+> [!WARNING]
+> Schreiben ist ein destruktiver Vorgang. Nutze zuerst `dry_run: true`, halte den Tag ruhig am Leser und verwende `force` nur nach einer Sicherung. Bei einem Abbruch kann der Tag teilweise beschrieben sein; die Fehlermeldung nennt die bereits geschriebenen Seiten. Der Dienst wiederholt Schreibvorgänge nicht automatisch.
+
 #### Variablen in Zuordnungs-Aktionen
 
 Die Aktionen einer Zuordnung erhalten dieselben Werte wie das Bus-Event, unter anderem:
@@ -518,14 +548,35 @@ Unterstützt werden **NFC Forum Type 2**-Tags, insbesondere NTAG213/215/216 und 
 - **MIME-Records** vom Typ `text/*`
 - Mehrere Records pro Nachricht; der erste Text und die erste URI werden zusätzlich als `ndef_text`/`ndef_uri` bereitgestellt
 
-Nicht unterstützt:
+Geschrieben werden kann **ein** Text- oder URI-Record pro Aufruf. Nicht unterstützt:
 
-- Mifare Classic (NDEF kann ohne Schlüssel nicht gelesen werden)
+- Mifare Classic (NDEF kann ohne Schlüssel nicht gelesen oder geschrieben werden)
 - NFC Forum Type 4 / DESFire / JavaCard
 - verschachtelte oder gechunkte NDEF-Nachrichten
-- Schreiben von NDEF-Daten
+- MIME-, mehrere oder gechunkte Records beim Schreiben
+- gleichzeitiges Beschreiben mehrerer Tags
 
-Grenzen: maximal 1008 Byte NDEF-Daten, Zeitlimit 2 Sekunden pro Tag. NDEF-Fehler blockieren den Scan nicht; sie erscheinen in `ndef_error`.
+Grenzen: maximal 1008 Byte NDEF-Daten, 2 Sekunden Lese-Timeout pro Tag, 20 Sekunden Standard-Wartezeit beim Schreiben (5–60 Sekunden konfigurierbar). NDEF-Fehler blockieren den Scan nicht; sie erscheinen in `ndef_error`.
+
+#### NDEF schreiben
+
+Der Dienst `nfc_reader_i2c.write_tag` schreibt Text oder URI auf einen Type-2-Tag. Details, Beispiele und Sicherheitshinweise stehen unter [Dienst `nfc_reader_i2c.write_tag`](#dienst-nfc_reader_i2cwrite_tag). Für ein Dashboard eignet sich ein Skript mit Variablen, damit die Ziel-UID nicht fest im Button steht:
+
+```yaml
+# script.nfc_tag_beschreiben
+sequence:
+  - action: nfc_reader_i2c.write_tag
+    data:
+      tag_id: "{{ tag_id }}"
+      text: "{{ text }}"
+      language: de
+      dry_run: "{{ dry_run | default(false) | bool }}"
+    response_variable: result
+  - action: notify.persistent_notification
+    data:
+      title: NFC-Tag
+      message: "{{ result.tag_id }}: {{ result.pages }} Seite(n), verified={{ result.verified }}"
+```
 
 Mögliche Werte für `ndef_error`:
 
@@ -635,7 +686,7 @@ Die Projektstruktur steht am Ende dieser Datei.
 
 ### Overview
 
-This custom integration connects a locally attached **PN532** NFC reader over I2C to Home Assistant. It polls in the background, optionally reads NDEF content, and runs a configurable action. Settings and tag mappings are managed entirely in the Home Assistant UI.
+This custom integration connects a locally attached **PN532** NFC reader over I2C to Home Assistant. It polls in the background, optionally reads NDEF content, can write NDEF through a service, and runs a configurable action. Settings and tag mappings are managed entirely in the Home Assistant UI.
 
 The repository contains two components:
 
@@ -664,6 +715,7 @@ The integration supports **direct I2C** (Supervised/container) and the **HAOS ap
 - **Tag mappings** – select or enter a UID and attach arbitrary Home Assistant actions.
 - **NDEF filter** – optionally trigger a mapping only when text or URI matches.
 - **NDEF reading** for NFC Forum Type 2 (NTAG, Mifare Ultralight): text, URI, and MIME text records.
+- **NDEF writing** via a service: write text or a URI to a matching Type 2 tag, with UID matching, dry run, and read-back verification.
 - **Debug mode** – show chip and NDEF data without running mappings, events, or feedback.
 - **Entities** for the last tag, connectivity, and scan events.
 - **Optional feedback** through PN532 GPIO or Raspberry Pi GPIO, with up to three LEDs and selectable meanings (OK, unknown tag, error, fault).
@@ -1041,6 +1093,35 @@ data:
 
 The service plays the selected pattern on all configured readers. It is a no-op if feedback is disabled or no pins are configured. The **Test signal** button uses `success`.
 
+#### Service `nfc_reader_i2c.write_tag`
+
+Writes **one** text or URI record to an **NFC Forum Type 2** tag (NTAG213/215/216, Mifare Ultralight). Keep the tag on the reader for the whole operation. The target UID is required; a different tag is never written.
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  tag_id: "04:A2:B3:C4"   # target UID, with or without colons
+  text: "Hello"            # exactly one of text or uri
+  language: en             # BCP 47, defaults to en
+  timeout: 20              # 5–60 seconds
+response_variable: write_result
+```
+
+Use `uri: "https://example.com"` instead of text for a URI record. A **dry run** validates the tag and payload without writing:
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  tag_id: "04A2B3C4"
+  uri: "https://example.com/door"
+  dry_run: true
+```
+
+Only Home Assistant administrators may call the service. The response contains `tag_id`, `capacity`, `bytes`, `padded_bytes`, `pages`, `dry_run`, and `verified`. After writing, the NDEF TLV is read back byte for byte; `verified: true` is only returned after a match. The service writes **only the NDEF area from page 4** and never touches UID, capability container, lock, or OTP pages. Existing NDEF data is replaced; additional TLVs before the NDEF message are only overwritten with `force: true`.
+
+> [!WARNING]
+> Writing is destructive. Use `dry_run: true` first, keep the tag steady, and use `force` only after a backup. If the operation is interrupted, the tag may be partially written; the error reports how many pages were already written. The service never retries writes automatically.
+
 #### Variables in mapping actions
 
 Mapping actions receive `tag_id`, `uid`, `tag_type`, `atqa`, `sak`, `timestamp`, `ndef_text`, `ndef_uri`, `ndef_records`, `ndef_size`, `ndef_error`, `mapped`, and `mapping`.
@@ -1098,14 +1179,35 @@ Supported: **NFC Forum Type 2** tags such as NTAG213/215/216 and Mifare Ultralig
 - **MIME records** of type `text/*`
 - Multiple records per message; the first text and first URI are also exposed as `ndef_text`/`ndef_uri`
 
-Not supported:
+Writing supports **one** text or URI record per call. Not supported:
 
-- Mifare Classic (NDEF cannot be read without keys)
+- Mifare Classic (NDEF cannot be read or written without keys)
 - NFC Forum Type 4 / DESFire / JavaCard
 - nested or chunked NDEF messages
-- writing NDEF data
+- MIME, multiple, or chunked records when writing
+- writing more than one tag at a time
 
-Limits: up to 1008 bytes and a 2-second timeout per tag. NDEF errors do not block a scan; they appear in `ndef_error`.
+Limits: up to 1008 bytes of NDEF data, a 2-second read timeout per tag, and a 20-second default write wait (configurable from 5 to 60 seconds). NDEF errors do not block a scan; they appear in `ndef_error`.
+
+#### Writing NDEF
+
+The `nfc_reader_i2c.write_tag` service writes text or a URI to a Type 2 tag. See [Service `nfc_reader_i2c.write_tag`](#service-nfc_reader_i2cwrite_tag) for details, examples, and safety notes. For a dashboard, use a script with variables so the target UID is not hard-coded in the button:
+
+```yaml
+# script.nfc_write_tag
+sequence:
+  - action: nfc_reader_i2c.write_tag
+    data:
+      tag_id: "{{ tag_id }}"
+      text: "{{ text }}"
+      language: en
+      dry_run: "{{ dry_run | default(false) | bool }}"
+    response_variable: result
+  - action: notify.persistent_notification
+    data:
+      title: NFC tag
+      message: "{{ result.tag_id }}: {{ result.pages }} page(s), verified={{ result.verified }}"
+```
 
 Values: `unsupported_tag_type`, `no_ndef`, `invalid_cc`, `unsupported_cc_version`, `read_protected`, `cc_truncated`, `tlv_truncated`, `record_truncated`, `chunked_not_supported`, `uri_prefix_invalid`, `text_truncated`, `uri_truncated`, `timeout`, `read_error`.
 
@@ -1198,8 +1300,9 @@ custom_components/nfc_reader_i2c/
   __init__.py        Setup, services, runtime data
   config_flow.py     Setup, options, mapping subentries
   const.py           Constants and ReaderOptions
-  reader.py          Polling, NDEF reading, dispatch, feedback
+  reader.py          Polling, NDEF reading/writing, dispatch, feedback
   pn532.py           PN532 I2C protocol
+  ndef_write.py      NDEF encoding and Type 2 write planning
   transport.py       smbus2 transport
   bridge.py          HTTP client for the bridge app and remote GPIO
   ndef.py            NDEF / Type 2 parser

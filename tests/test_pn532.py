@@ -193,6 +193,34 @@ def test_read_mifare_page_error_status() -> None:
     assert exc_info.value.status == 0x01
 
 
+def test_write_mifare_page() -> None:
+    transport = FakeTransport(response_chunks(0x40, b"\x00"))
+
+    Pn532I2C(transport).write_mifare_page(4, b"\xDE\xAD\xBE\xEF")
+
+    assert transport.writes == [
+        Pn532I2C.encode_frame(0x40, b"\x01\xA2\x04\xDE\xAD\xBE\xEF")
+    ]
+
+
+def test_write_mifare_page_error_status() -> None:
+    transport = FakeTransport(response_chunks(0x40, b"\x05"))
+
+    with pytest.raises(Pn532CommandError) as exc_info:
+        Pn532I2C(transport).write_mifare_page(4, b"\x00" * 4)
+
+    assert exc_info.value.status == 0x05
+
+
+def test_write_mifare_page_validates_input() -> None:
+    driver = Pn532I2C(FakeTransport([]))
+
+    with pytest.raises(ValueError, match="exactly four"):
+        driver.write_mifare_page(4, b"\x00" * 3)
+    with pytest.raises(ValueError, match="between 0 and 255"):
+        driver.write_mifare_page(256, b"\x00" * 4)
+
+
 def test_write_gpio() -> None:
     transport = FakeTransport(response_chunks(0x0E, b"\x00"))
 

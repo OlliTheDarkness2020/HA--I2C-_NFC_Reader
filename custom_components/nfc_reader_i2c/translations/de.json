@@ -198,6 +198,74 @@
           "description": "Welches Muster abgespielt werden soll."
         }
       }
+    },
+    "write_tag": {
+      "name": "NDEF-Tag beschreiben",
+      "description": "Schreibt Text oder eine URI auf einen passenden Type-2-Tag, während er am Reader liegt.",
+      "fields": {
+        "tag_id": {
+          "name": "Tag-UID",
+          "description": "UID des Ziel-Tags. Es wird nur geschrieben, wenn diese UID übereinstimmt."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Zu schreibender Text. Gib genau eines von text oder uri an."
+        },
+        "uri": {
+          "name": "URI",
+          "description": "Zu schreibende URI. Gib genau eines von text oder uri an."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "BCP-47-Sprachcode für Textdatensätze, z. B. de oder en."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Sekunden, die auf den passenden Tag gewartet wird."
+        },
+        "dry_run": {
+          "name": "Testlauf",
+          "description": "Tag und Nutzlast prüfen, ohne etwas zu schreiben."
+        },
+        "force": {
+          "name": "Erzwingen",
+          "description": "Erlaubt das Überschreiben vorhandener Daten, die nicht als NDEF-TLV erkannt werden."
+        },
+        "entry_id": {
+          "name": "Reader",
+          "description": "Config Entry, wenn mehrere Reader geladen sind."
+        }
+      }
     }
+  },
+  "exceptions": {
+    "admin_required": "Zum Beschreiben von NFC-Tags sind Administratorrechte erforderlich.",
+    "entry_not_found": "Der ausgewählte NFC-Reader wurde nicht gefunden.",
+    "no_reader": "Es ist kein NFC-Reader geladen.",
+    "entry_id_required": "Bei mehreren Readern muss entry_id angegeben werden.",
+    "payload_ambiguous": "Gib genau eines von text oder uri an.",
+    "tag_id_invalid": "Ungültige Tag-UID. Erwartet werden 8, 14 oder 20 Hexadezimalzeichen.",
+    "timeout_invalid": "Der Timeout muss größer als null sein.",
+    "unsupported_tag_type": "Dieser Tag ist kein NFC Forum Type-2-Tag und wird nicht beschrieben.",
+    "reader_unavailable": "Der PN532 ist nicht erreichbar.",
+    "wrong_tag": "Es wurde ein anderer Tag als {tag_id} erkannt. Es wurde nichts geschrieben.",
+    "tag_not_found": "Tag {tag_id} wurde innerhalb des Timeouts nicht erkannt.",
+    "cc_truncated": "Der Capability Container des Tags ist unvollständig.",
+    "invalid_cc": "Der Tag hat keinen gültigen NDEF-Capability-Container.",
+    "unsupported_cc_version": "Die NDEF-Version des Tags wird nicht unterstützt.",
+    "read_protected": "Der Tag ist lesegeschützt; eine sichere Prüfung ist nicht möglich.",
+    "write_protected": "Der Tag ist schreibgeschützt.",
+    "no_ndef": "Auf dem Tag ist kein beschreibbarer NDEF-Bereich vorhanden.",
+    "unformatted_tag": "Der Datenbereich enthält keine erkennbare NDEF-Struktur. Nutze force=true nur, wenn du diese Daten überschreiben willst.",
+    "capacity_exceeded": "Die NDEF-Nachricht ist zu groß für diesen Tag.",
+    "text_empty": "Der Text darf nicht leer sein.",
+    "language_invalid": "Der Sprachcode ist ungültig.",
+    "uri_empty": "Die URI darf nicht leer sein.",
+    "uri_invalid": "Die URI ist ungültig. Erwartet wird eine absolute URI mit Schema.",
+    "read_error": "Der Tag konnte nicht gelesen werden.",
+    "read_timeout": "Das Lesen des Tags hat zu lange gedauert.",
+    "write_failed": "Schreiben fehlgeschlagen nach {pages_written} Seite(n). Der Tag kann teilweise beschrieben sein.",
+    "verification_failed": "Die Verifikation nach {pages_written} Seite(n) ist fehlgeschlagen. Der Tag kann teilweise beschrieben sein.",
+    "prefix_tlv_present": "Vor der NDEF-Nachricht liegen weitere TLVs. Beim Schreiben würden sie überschrieben. Nutze force=true nur, wenn du das willst."
   }
 }

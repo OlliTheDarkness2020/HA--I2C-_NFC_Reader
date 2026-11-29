@@ -94,7 +94,19 @@ LED_ROLE_OPTIONS: Final = (
 )
 
 SERVICE_BEEP: Final = "beep"
+SERVICE_WRITE_TAG: Final = "write_tag"
 ATTR_PATTERN: Final = "pattern"
+ATTR_TEXT: Final = "text"
+ATTR_URI: Final = "uri"
+ATTR_LANGUAGE: Final = "language"
+ATTR_TIMEOUT: Final = "timeout"
+ATTR_DRY_RUN: Final = "dry_run"
+ATTR_FORCE: Final = "force"
+ATTR_ENTRY_ID: Final = "entry_id"
+
+DEFAULT_WRITE_TIMEOUT: Final = 20.0
+MIN_WRITE_TIMEOUT: Final = 5.0
+MAX_WRITE_TIMEOUT: Final = 60.0
 
 EVENT_TAG_SCANNED: Final = f"{DOMAIN}_tag_scanned"
 EVENT_UNKNOWN_TAG: Final = f"{DOMAIN}_unknown_tag"

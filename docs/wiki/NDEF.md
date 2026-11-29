@@ -1,6 +1,6 @@
 # NDEF
 
-Der Reader liest NDEF-Nachrichten von **NFC Forum Type 2**-Tags. Typische Vertreter sind NTAG213/215/216 und Mifare Ultralight.
+Der Reader liest NDEF-Nachrichten von **NFC Forum Type 2**-Tags und kann seit Version 1.3.0 einen Text- oder URI-Record schreiben. Typische Vertreter sind NTAG213/215/216 und Mifare Ultralight.
 
 ## Unterstützte Records
 
@@ -16,14 +16,16 @@ Der Reader liest NDEF-Nachrichten von **NFC Forum Type 2**-Tags. Typische Vertre
 - Mifare Classic (NDEF ohne Schlüssel nicht lesbar)
 - NFC Forum Type 4 / DESFire / JavaCard
 - verschachtelte oder gechunkte NDEF-Nachrichten
-- Schreiben von NDEF-Daten
+- MIME-, mehrere oder gechunkte Records beim Schreiben
+- gleichzeitiges Beschreiben mehrerer Tags
 
 ## Grenzen
 
 | Grenze | Wert |
 |---|---|
 | Maximale NDEF-Daten | 1008 Byte |
-| Zeitlimit pro Tag | 2 Sekunden |
+| Lese-Timeout pro Tag | 2 Sekunden |
+| Schreib-Timeout | 5–60 Sekunden, Standard 20 |
 | NDEF-Fehler | blockieren den Scan nicht |
 
 ## Aktivierung
@@ -65,7 +67,23 @@ Bei NDEF-Problemen:
 
 ## NDEF schreiben
 
-Die Integration ist **read-only**. NDEF-Daten müssen mit einem geeigneten Tool auf den Tag geschrieben werden, bevor Home Assistant ihn liest.
+Seit Version 1.3.0 kann die Integration **einen** Text- oder URI-Record direkt schreiben. Der Dienst `nfc_reader_i2c.write_tag` benötigt die **UID des Ziel-Tags**; ein anderer Tag wird nicht beschrieben. Der Tag muss während des gesamten Vorgangs am Leser liegen.
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  tag_id: "04:A2:B3:C4"
+  text: "Hallo"
+  language: de
+response_variable: result
+```
+
+Statt `text` kann genau eines von `text` oder `uri` angegeben werden. `dry_run: true` prüft Tag und Nutzlast ohne zu schreiben. Nach dem Schreiben wird der NDEF-TLV byteweise zurückgelesen; `result.verified` ist nur bei Übereinstimmung `true`.
+
+Nur Administratoren dürfen den Dienst aufrufen. Der Dienst schreibt **nur den NDEF-Bereich ab Seite 4** und fasst UID-, Capability-Container-, Lock- und OTP-Seiten nicht an. Vorhandene NDEF-Daten werden ersetzt. Weitere TLVs vor der NDEF-Nachricht werden nur mit `force: true` überschrieben. Bei einem Abbruch kann der Tag teilweise beschrieben sein; die Fehlermeldung nennt die bereits geschriebenen Seiten. Es gibt keine automatischen Schreib-Wiederholungen.
+
+> [!WARNING]
+> Schreiben ist destruktiv. Zuerst `dry_run: true` verwenden, den Tag ruhig halten und `force` nur nach einer Sicherung einsetzen.
 
 ## Nächste Schritte
 

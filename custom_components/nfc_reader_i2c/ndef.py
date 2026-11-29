@@ -290,7 +290,7 @@ def parse_type2_memory(memory: bytes) -> NdefData:
         raise NdefError("cc_truncated")
     if memory[0] != 0xE1:
         raise NdefError("invalid_cc")
-    if memory[1] != 0x10:
+    if memory[1] & 0xF0 != 0x10:
         raise NdefError("unsupported_cc_version")
     if memory[3] & 0xF0:
         raise NdefError("read_protected")

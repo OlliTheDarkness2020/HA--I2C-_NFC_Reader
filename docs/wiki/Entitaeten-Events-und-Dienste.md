@@ -1,6 +1,6 @@
 # Entitäten, Events und Dienste
 
-Nach der Einrichtung entstehen Entitäten, ein Event und ein Dienst. **Entitäts-IDs hängen von Gerätename und UI-Sprache ab**; die folgenden IDs sind Beispiele aus einer deutschen Installation.
+Nach der Einrichtung entstehen Entitäten, ein Event und zwei Dienste. **Entitäts-IDs hängen von Gerätename und UI-Sprache ab**; die folgenden IDs sind Beispiele aus einer deutschen Installation.
 
 ## Entitäten
 
@@ -115,6 +115,25 @@ data:
 ```
 
 Der Dienst spielt das Muster auf allen eingerichteten Lesern. Ohne aktivierte Rückmeldung oder ohne konfigurierte Pins ist er ein No-op. Der Button **Signal testen** nutzt `success`.
+
+## Dienst `nfc_reader_i2c.write_tag`
+
+Schreibt **einen** Text- oder URI-Record auf einen NFC Forum Type-2-Tag. Die Ziel-UID ist Pflicht; ein anderer Tag wird nicht beschrieben.
+
+```yaml
+action: nfc_reader_i2c.write_tag
+data:
+  tag_id: "04:A2:B3:C4"
+  text: "Hallo"
+  language: de
+  timeout: 20          # 5–60 Sekunden
+response_variable: result
+```
+
+Für eine URI `uri: "https://example.com"` statt `text` verwenden. `dry_run: true` prüft ohne zu schreiben, `force: true` erlaubt das Überschreiben weiterer TLVs vor der NDEF-Nachricht. Die Antwort enthält `tag_id`, `capacity`, `bytes`, `padded_bytes`, `pages`, `dry_run` und `verified`. Nur Administratoren dürfen den Dienst aufrufen. Der Dienst schreibt nur ab Seite 4 und liest den TLV anschließend zur Kontrolle zurück.
+
+> [!WARNING]
+> Schreiben ist destruktiv. Zuerst `dry_run: true` verwenden, den Tag ruhig halten und `force` nur nach einer Sicherung einsetzen. Bei einem Abbruch kann der Tag teilweise beschrieben sein.
 
 ## Variablen in Zuordnungs-Aktionen
 

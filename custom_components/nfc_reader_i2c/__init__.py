@@ -3,19 +3,36 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
+
+import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
+from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    ATTR_DRY_RUN,
+    ATTR_ENTRY_ID,
+    ATTR_FORCE,
+    ATTR_LANGUAGE,
     ATTR_PATTERN,
+    ATTR_TEXT,
+    ATTR_TIMEOUT,
+    ATTR_URI,
+    CONF_TAG_ID,
+    DEFAULT_WRITE_TIMEOUT,
     DOMAIN,
+    MAX_WRITE_TIMEOUT,
+    MIN_WRITE_TIMEOUT,
     PATTERN_OPTIONS,
     PATTERN_SUCCESS,
     SERVICE_BEEP,
+    SERVICE_WRITE_TAG,
 )
+from .ndef_write import NdefWriteError
 from .pn532 import Pn532Error
 from .reader import NfcReaderManager
 
@@ -85,20 +102,127 @@ async def _async_update_listener(
     entry.runtime_data.manager.async_apply_options(entry.options)
 
 
-def _async_register_services(hass: HomeAssistant) -> None:
-    """Register the integration service once."""
+WRITE_TAG_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_TAG_ID): vol.All(cv.string, vol.Length(min=1)),
+        vol.Optional(ATTR_TEXT): vol.All(cv.string, vol.Length(min=1)),
+        vol.Optional(ATTR_URI): vol.All(cv.string, vol.Length(min=1)),
+        vol.Optional(ATTR_LANGUAGE, default="en"): vol.All(
+            cv.string,
+            vol.Length(min=1, max=63),
+        ),
+        vol.Optional(ATTR_TIMEOUT, default=DEFAULT_WRITE_TIMEOUT): vol.All(
+            vol.Coerce(float),
+            vol.Range(min=MIN_WRITE_TIMEOUT, max=MAX_WRITE_TIMEOUT),
+        ),
+        vol.Optional(ATTR_DRY_RUN, default=False): cv.boolean,
+        vol.Optional(ATTR_FORCE, default=False): cv.boolean,
+        vol.Optional(ATTR_ENTRY_ID): vol.All(cv.string, vol.Length(min=1)),
+    }
+)
 
-    if hass.services.has_service(DOMAIN, SERVICE_BEEP):
+
+async def _async_require_admin(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Require an administrator for user-initiated write calls."""
+
+    if call.context.user_id is None:
         return
+    user = await hass.auth.async_get_user(call.context.user_id)
+    if user is None or not user.is_admin:
+        raise ServiceValidationError(
+            "Administrator privileges are required to write NFC tags",
+            translation_domain=DOMAIN,
+            translation_key="admin_required",
+        )
 
-    async def _async_handle_beep(call: ServiceCall) -> None:
-        pattern = str(call.data.get(ATTR_PATTERN, PATTERN_SUCCESS))
-        if pattern not in PATTERN_OPTIONS:
-            pattern = PATTERN_SUCCESS
-        for manager in list(hass.data.get(DOMAIN, {}).values()):
-            await manager.async_play_feedback(pattern)
 
-    hass.services.async_register(DOMAIN, SERVICE_BEEP, _async_handle_beep)
+def _async_write_error(err: NdefWriteError) -> ServiceValidationError:
+    """Convert a write failure into a translated service error."""
+
+    return ServiceValidationError(
+        str(err),
+        translation_domain=DOMAIN,
+        translation_key=err.code,
+        translation_placeholders={
+            "tag_id": err.tag_id or "",
+            "pages_written": str(err.pages_written),
+        },
+    )
+
+
+def _async_register_services(hass: HomeAssistant) -> None:
+    """Register the integration services once."""
+
+    if not hass.services.has_service(DOMAIN, SERVICE_BEEP):
+
+        async def _async_handle_beep(call: ServiceCall) -> None:
+            pattern = str(call.data.get(ATTR_PATTERN, PATTERN_SUCCESS))
+            if pattern not in PATTERN_OPTIONS:
+                pattern = PATTERN_SUCCESS
+            for manager in list(hass.data.get(DOMAIN, {}).values()):
+                await manager.async_play_feedback(pattern)
+
+        hass.services.async_register(DOMAIN, SERVICE_BEEP, _async_handle_beep)
+
+    if not hass.services.has_service(DOMAIN, SERVICE_WRITE_TAG):
+
+        async def _async_handle_write_tag(call: ServiceCall) -> dict[str, Any]:
+            await _async_require_admin(hass, call)
+
+            managers: dict[str, NfcReaderManager] = hass.data.get(DOMAIN, {})
+            entry_id = call.data.get(ATTR_ENTRY_ID)
+            if entry_id is not None:
+                manager = managers.get(str(entry_id))
+                if manager is None:
+                    raise ServiceValidationError(
+                        "Unknown NFC reader entry",
+                        translation_domain=DOMAIN,
+                        translation_key="entry_not_found",
+                    )
+            elif len(managers) == 1:
+                manager = next(iter(managers.values()))
+            elif not managers:
+                raise ServiceValidationError(
+                    "No NFC reader is loaded",
+                    translation_domain=DOMAIN,
+                    translation_key="no_reader",
+                )
+            else:
+                raise ServiceValidationError(
+                    "entry_id is required when several readers are loaded",
+                    translation_domain=DOMAIN,
+                    translation_key="entry_id_required",
+                )
+
+            text = call.data.get(ATTR_TEXT)
+            uri = call.data.get(ATTR_URI)
+            if (text is None) == (uri is None):
+                raise ServiceValidationError(
+                    "Provide exactly one of text or uri",
+                    translation_domain=DOMAIN,
+                    translation_key="payload_ambiguous",
+                )
+
+            try:
+                return await manager.async_write_tag(
+                    tag_id=str(call.data[CONF_TAG_ID]),
+                    text=text,
+                    uri=uri,
+                    language=str(call.data[ATTR_LANGUAGE]),
+                    timeout=float(call.data[ATTR_TIMEOUT]),
+                    dry_run=bool(call.data[ATTR_DRY_RUN]),
+                    force=bool(call.data[ATTR_FORCE]),
+                )
+            except NdefWriteError as err:
+                raise _async_write_error(err) from err
+
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_WRITE_TAG,
+            _async_handle_write_tag,
+            schema=WRITE_TAG_SCHEMA,
+            supports_response=SupportsResponse.OPTIONAL,
+        )
 
 
 @callback
@@ -113,5 +237,6 @@ def _async_remove_entry(hass: HomeAssistant, entry_id: str) -> None:
         return
 
     hass.data.pop(DOMAIN, None)
-    if hass.services.has_service(DOMAIN, SERVICE_BEEP):
-        hass.services.async_remove(DOMAIN, SERVICE_BEEP)
+    for service in (SERVICE_BEEP, SERVICE_WRITE_TAG):
+        if hass.services.has_service(DOMAIN, service):
+            hass.services.async_remove(DOMAIN, service)

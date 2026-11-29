@@ -13,3 +13,60 @@ beep:
             - success
             - unknown
             - error
+
+write_tag:
+  name: Write NDEF tag
+  description: Write text or a URI to a matching Type 2 tag while it is held on the reader.
+  fields:
+    tag_id:
+      name: Tag UID
+      description: UID of the target tag. The tag is only written if this UID matches.
+      required: true
+      selector:
+        text:
+    text:
+      name: Text
+      description: Text to write. Provide exactly one of text or uri.
+      selector:
+        text:
+          multiline: true
+    uri:
+      name: URI
+      description: URI to write. Provide exactly one of text or uri.
+      selector:
+        text:
+    language:
+      name: Language
+      description: BCP 47 language code for text records, for example de or en.
+      default: en
+      selector:
+        text:
+    timeout:
+      name: Timeout
+      description: Seconds to wait for the matching tag.
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 60
+          step: 1
+          mode: box
+          unit_of_measurement: s
+    dry_run:
+      name: Dry run
+      description: Validate the tag and payload without writing anything.
+      default: false
+      selector:
+        boolean:
+    force:
+      name: Force
+      description: Allow overwriting existing data that is not recognized as an NDEF TLV.
+      default: false
+      selector:
+        boolean:
+    entry_id:
+      name: Reader
+      description: Config entry to use when more than one reader is loaded.
+      selector:
+        config_entry:
+          integration: nfc_reader_i2c

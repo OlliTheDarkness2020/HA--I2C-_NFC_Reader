@@ -40,19 +40,21 @@ from .feedback import (
 from .gpio import GpioError, LinuxGpioOutput
 from .mapping import async_run_mapping, build_action_variables, find_mapping
 from .ndef import NdefData, NdefError, parse_type2_memory
+from .ndef_write import NdefWriteError, WritePlan, plan_write
 from .pn532 import (
     PassiveTarget,
     Pn532Error,
     Pn532I2C,
 )
 from .presence import PresenceTracker
-from .tag import TagScan, classify_tag, is_type2
+from .tag import InvalidUidError, TagScan, classify_tag, is_type2, normalize_uid
 from .transport import SmbusTransport
 
 _LOGGER = logging.getLogger(__name__)
 
 FAILURE_THRESHOLD = 3
 MAX_BACKOFF = 30.0
+WRITE_PAGE_DELAY = 0.01
 
 
 class NfcReaderManager:
@@ -81,6 +83,8 @@ class NfcReaderManager:
         self._presence = PresenceTracker(self.options.debounce_seconds)
 
         self._lock = asyncio.Lock()
+        self._write_lock = asyncio.Lock()
+        self._writing = False
         self._feedback_lock = asyncio.Lock()
         self._pi_gpio: LinuxGpioOutput | BridgeGpioOutput | None = None
         self._pi_gpio_key: tuple[Any, ...] | None = None
@@ -283,6 +287,9 @@ class NfcReaderManager:
     async def _async_poll(self) -> TagScan | None:
         """Poll once and return a scan if a new tag triggered."""
 
+        if self._writing:
+            return None
+
         async with self._lock:
             if not self.transport.is_open:
                 await self.hass.async_add_executor_job(self.transport.open)
@@ -309,6 +316,8 @@ class NfcReaderManager:
             timestamp=datetime.now(UTC),
         )
         ndef = await self._async_read_ndef(scan, target)
+        if self._writing:
+            return None
         return replace(scan, ndef=ndef)
 
     async def _async_read_ndef(
@@ -341,7 +350,7 @@ class NfcReaderManager:
             raise NdefError("cc_truncated")
         if first[0] != 0xE1:
             raise NdefError("invalid_cc")
-        if first[1] != 0x10:
+        if first[1] & 0xF0 != 0x10:
             raise NdefError("unsupported_cc_version")
         if first[3] & 0xF0:
             raise NdefError("read_protected")
@@ -350,8 +359,8 @@ class NfcReaderManager:
         if capacity <= 0:
             raise NdefError("no_ndef")
 
-        memory = bytearray(first[4:])
-        page = 7
+        memory = bytearray()
+        page = 4
         while len(memory) < capacity:
             if time.monotonic() > deadline:
                 raise NdefError("timeout")
@@ -372,6 +381,197 @@ class NfcReaderManager:
             return await self.hass.async_add_executor_job(
                 self.pn532.read_mifare_page,
                 page,
+            )
+
+    async def async_write_tag(
+        self,
+        *,
+        tag_id: str,
+        text: str | None = None,
+        uri: str | None = None,
+        language: str = "en",
+        timeout: float = 20.0,
+        dry_run: bool = False,
+        force: bool = False,
+    ) -> dict[str, Any]:
+        """Write one text or URI NDEF message to a matching Type 2 tag."""
+
+        try:
+            normalized = normalize_uid(tag_id)
+        except InvalidUidError as err:
+            raise NdefWriteError("tag_id_invalid") from err
+        if timeout <= 0:
+            raise NdefWriteError("timeout_invalid", tag_id=normalized)
+        if (text is None) == (uri is None):
+            raise NdefWriteError("payload_ambiguous", tag_id=normalized)
+
+        async with self._write_lock:
+            self._writing = True
+            try:
+                async with self._lock:
+                    await self._async_ensure_open_locked(normalized)
+                    target = await self._async_wait_for_target_locked(
+                        normalized,
+                        timeout,
+                    )
+                    if not is_type2(target.atqa, target.sak):
+                        raise NdefWriteError(
+                            "unsupported_tag_type",
+                            tag_id=target.uid_hex,
+                        )
+
+                    # Suppress a follow-up scan for the tag we are touching.
+                    self._presence.mark_present(target.uid_hex, time.monotonic())
+
+                    memory = await self._async_read_type2_memory_locked(
+                        time.monotonic() + NDEF_READ_TIMEOUT,
+                        target.uid_hex,
+                    )
+                    plan = plan_write(
+                        memory,
+                        tag_id=target.uid_hex,
+                        text=text,
+                        uri=uri,
+                        language=language,
+                        force=force,
+                    )
+                    result: dict[str, Any] = {
+                        "tag_id": plan.tag_id,
+                        "capacity": plan.capacity,
+                        "bytes": len(plan.tlv),
+                        "padded_bytes": plan.padded_size,
+                        "pages": len(plan.pages),
+                        "dry_run": dry_run,
+                        "verified": False,
+                    }
+                    if dry_run:
+                        return result
+
+                    for index, (page, data) in enumerate(plan.pages):
+                        try:
+                            await self.hass.async_add_executor_job(
+                                self.pn532.write_mifare_page,
+                                page,
+                                data,
+                            )
+                        except (OSError, Pn532Error) as err:
+                            raise NdefWriteError(
+                                "write_failed",
+                                tag_id=plan.tag_id,
+                                pages_written=index,
+                            ) from err
+                        # NTAG/Ultralight need time to commit each EEPROM page.
+                        await asyncio.sleep(WRITE_PAGE_DELAY)
+
+                    await self._async_verify_write_locked(plan)
+                    result["verified"] = True
+                    return result
+            finally:
+                self._writing = False
+
+    async def _async_ensure_open_locked(self, tag_id: str) -> None:
+        """Open and initialize the reader while the caller holds the bus lock."""
+
+        if self.transport.is_open:
+            return
+        try:
+            await self.hass.async_add_executor_job(self.transport.open)
+            await self.hass.async_add_executor_job(self.pn532.sam_configuration)
+            await self.hass.async_add_executor_job(
+                self.pn532.set_passive_activation_retries
+            )
+        except (OSError, Pn532Error) as err:
+            raise NdefWriteError("reader_unavailable", tag_id=tag_id) from err
+
+    async def _async_wait_for_target_locked(
+        self,
+        tag_id: str,
+        timeout: float,
+    ) -> PassiveTarget:
+        """Wait for the requested tag while the caller holds the bus lock."""
+
+        deadline = time.monotonic() + timeout
+        seen_uid: str | None = None
+        while True:
+            try:
+                target = await self.hass.async_add_executor_job(
+                    self.pn532.read_passive_target
+                )
+            except (OSError, Pn532Error) as err:
+                raise NdefWriteError("reader_unavailable", tag_id=tag_id) from err
+
+            if target is not None:
+                seen_uid = target.uid_hex
+                if target.uid_hex == tag_id:
+                    return target
+
+            if time.monotonic() >= deadline:
+                code = "wrong_tag" if seen_uid is not None else "tag_not_found"
+                raise NdefWriteError(code, tag_id=tag_id)
+            await asyncio.sleep(0.1)
+
+    async def _async_read_type2_memory_locked(
+        self,
+        deadline: float,
+        tag_id: str,
+    ) -> bytes:
+        """Read the CC and data area while the caller holds the bus lock."""
+
+        try:
+            first = await self._async_read_page_locked(3)
+        except (OSError, Pn532Error) as err:
+            raise NdefWriteError("read_error", tag_id=tag_id) from err
+        if len(first) < 4:
+            raise NdefWriteError("cc_truncated", tag_id=tag_id)
+
+        capacity = min(first[2] * 8, MAX_NDEF_BYTES)
+        memory = bytearray()
+        page = 4
+        try:
+            while len(memory) < capacity:
+                if time.monotonic() > deadline:
+                    raise NdefWriteError("read_timeout", tag_id=tag_id)
+                # Read aligned four-page blocks; starting at page 4 avoids
+                # over-reading past the last addressable page on 2 KB tags.
+                memory.extend(await self._async_read_page_locked(page))
+                page += 4
+        except (OSError, Pn532Error) as err:
+            raise NdefWriteError("read_error", tag_id=tag_id) from err
+
+        return bytes(first[:4]) + bytes(memory[:capacity])
+
+    async def _async_read_page_locked(self, page: int) -> bytes:
+        """Read one page block while the caller holds the bus lock."""
+
+        if not self.transport.is_open:
+            raise OSError("I2C bus is closed")
+        return await self.hass.async_add_executor_job(
+            self.pn532.read_mifare_page,
+            page,
+        )
+
+    async def _async_verify_write_locked(self, plan: WritePlan) -> None:
+        """Read the written TLV back and compare it byte for byte."""
+
+        last_page = plan.pages[-1][0]
+        readback = bytearray()
+        try:
+            page = 4
+            while page <= last_page:
+                readback.extend(await self._async_read_page_locked(page))
+                page += 4
+        except (OSError, Pn532Error) as err:
+            raise NdefWriteError(
+                "verification_failed",
+                tag_id=plan.tag_id,
+                pages_written=len(plan.pages),
+            ) from err
+
+        if bytes(readback[: len(plan.tlv)]) != plan.tlv:
+            raise NdefWriteError(
+                "verification_failed",
+                tag_id=plan.tag_id,
+                pages_written=len(plan.pages),
             )
 
     async def _async_handle_scan(self, scan: TagScan) -> None:

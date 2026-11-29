@@ -75,7 +75,7 @@ Die Supervisor-API wird nur für die automatische Erkennung benötigt (`hassio_a
 
 | Komponente | Version |
 |---|---|
-| Integration | 1.2.0 |
+| Integration | 1.3.0 |
 | Bridge-App | 0.2.1 |
 
 ## Nächste Schritte

@@ -6,8 +6,9 @@ Die Integration ist so aufgebaut, dass Protokoll-, NDEF-, Tag-, Präsenz-, Feedb
 
 | Modul | Aufgabe |
 |---|---|
-| `reader.py` | Polling, NDEF, Dispatch, Feedback |
+| `reader.py` | Polling, NDEF lesen/schreiben, Dispatch, Feedback |
 | `pn532.py` | PN532-I2C-Protokoll |
+| `ndef_write.py` | NDEF-Encoding und Type-2-Schreibplan |
 | `transport.py` | `smbus2`-Transport |
 | `bridge.py` | HTTP-Client für die Bridge-App |
 | `ndef.py` | NDEF-/Type-2-Parser |
@@ -30,7 +31,7 @@ python -m compileall -q custom_components
 
 Die Tests importieren die Integrationsmodule über einen Paket-Stub, damit `__init__.py` nicht Home Assistant benötigt. Getestet mit Python 3.15; die Integration selbst läuft auf der von Home Assistant 2026.11 bereitgestellten Python-Version.
 
-Aktueller Stand: **117 Tests**. Ein vollständiger Home-Assistant-Start und echte Hardwaretests benötigen einen Raspberry Pi.
+Aktueller Stand: **144 Tests**. Ein vollständiger Home-Assistant-Start und echte Hardwaretests benötigen einen Raspberry Pi.
 
 ## GitHub Actions
 
@@ -47,8 +48,9 @@ Die Marketplace-Validierung nutzt die offizielle `hacs/action`.
 custom_components/nfc_reader_i2c/
   __init__.py          Setup, Services, Runtime Data
   config_flow.py       Setup, Optionen, Mapping-Subentries
-  reader.py            Polling, NDEF, Dispatch, Feedback
+  reader.py            Polling, NDEF lesen/schreiben, Dispatch, Feedback
   pn532.py             PN532-Protokoll
+  ndef_write.py        NDEF-Encoding und Type-2-Schreibplan
   transport.py         smbus2-Transport
   bridge.py            HTTP-Client für die Bridge
   ndef.py              NDEF-/Type-2-Parser

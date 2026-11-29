@@ -14,8 +14,8 @@ Willkommen beim **NFC Reader (I2C)**. Die Integration bindet einen PN532-NFC-Les
 | [Hardware](Hardware.md) | PN532, Verkabelung, I2C und GPIO-Feedback |
 | [Einrichtung und Optionen](Einrichtung-und-Optionen.md) | Setup, Live-Optionen und Debug-Modus |
 | [Tag-Zuordnungen](Tag-Zuordnungen.md) | UIDs, Aktionen, NDEF-Filter und Beispiele |
-| [Entitäten, Events und Dienste](Entitaeten-Events-und-Dienste.md) | Sensoren, Events, Attribute und `beep` |
-| [NDEF](NDEF.md) | Unterstützte Tags, Records, Grenzen und Fehler |
+| [Entitäten, Events und Dienste](Entitaeten-Events-und-Dienste.md) | Sensoren, Events, Attribute, `beep` und `write_tag` |
+| [NDEF](NDEF.md) | Unterstützte Tags, Records, Lesen, Schreiben, Grenzen und Fehler |
 | [Fehlerbehebung](Fehlerbehebung.md) | I2C-, PN532-, NDEF- und Feedback-Probleme |
 | [Diagnose](Diagnose.md) | Diagnose-Download und Logs |
 | [Bridge-App](Add-on-Bridge.md) | HAOS-Bridge, API und Sicherheit |
@@ -32,10 +32,10 @@ Willkommen beim **NFC Reader (I2C)**. Die Integration bindet einen PN532-NFC-Les
 
 | Komponente | Stand |
 |---|---|
-| Integration | `nfc_reader_i2c` 1.2.0 |
+| Integration | `nfc_reader_i2c` 1.3.0 |
 | Home Assistant | 2026.11 oder neuer |
 | Python | von Home Assistant bereitgestellt (>= 3.14) |
-| Getestet mit | Python 3.15, 117 Unit-Tests |
+| Getestet mit | Python 3.15, 144 Unit-Tests |
 | Bridge-App | `nfc_reader_i2c_bridge` für Home Assistant OS |
 
 Die maßgebliche, zweisprachige Gesamtdokumentation bleibt die [README](../../README.md).
