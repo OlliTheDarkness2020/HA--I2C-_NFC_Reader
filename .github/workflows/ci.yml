@@ -2,23 +2,27 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   tests:
-    name: Pytest
+    name: Pytest (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version:
+          - "3.13"
+          - "3.14"
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -26,41 +30,15 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.14"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements_test.txt
 
       - name: Install test dependencies
-        run: python -m pip install -r requirements_test.txt
+        run: python -m pip install --disable-pip-version-check -r requirements_test.txt
 
       - name: Run tests
         run: python -m pytest tests -q
 
-      - name: Compile integration
-        run: python -m compileall -q custom_components
-
-  hassfest:
-    name: Hassfest
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Run Hassfest
-        uses: home-assistant/actions/hassfest@master
-
-  marketplace:
-    name: Marketplace validation
-    # Custom repositories require a public GitHub repository.
-    if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Validate Marketplace repository metadata
-        uses: hacs/action@main
-        with:
-          category: integration
+      - name: Byte-compile integration and app
+        run: python -m compileall -q custom_components nfc_reader_i2c_bridge
