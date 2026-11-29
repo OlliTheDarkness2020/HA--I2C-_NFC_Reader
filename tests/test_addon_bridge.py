@@ -144,7 +144,10 @@ def _request(
     return response.status, json.loads(raw)
 
 
-def test_health_and_i2c_endpoints(live_bridge: Any) -> None:
+def test_health_and_i2c_endpoints(
+    live_bridge: Any,
+    addon_bridge: ModuleType,
+) -> None:
     """Expose health, write, and read with base64 payloads."""
 
     server, i2c, _gpio = live_bridge
@@ -153,7 +156,7 @@ def test_health_and_i2c_endpoints(live_bridge: Any) -> None:
     assert health == {
         "ok": True,
         "api": 1,
-        "version": "0.2.1",
+        "version": addon_bridge.VERSION,
         "bus": 1,
         "address": 36,
         "gpio_chip": 0,
