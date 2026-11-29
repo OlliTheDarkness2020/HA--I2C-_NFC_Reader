@@ -448,6 +448,12 @@ class NfcReaderManager:
                         return result
 
                     for index, (page, data) in enumerate(plan.pages):
+                        if page < 4:
+                            raise NdefWriteError(
+                                "protected_page",
+                                tag_id=plan.tag_id,
+                                pages_written=index,
+                            )
                         try:
                             await self.hass.async_add_executor_job(
                                 self.pn532.write_mifare_page,

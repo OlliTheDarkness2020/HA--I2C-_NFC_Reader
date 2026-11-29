@@ -230,7 +230,10 @@ def plan_write(
     pages: list[tuple[int, bytes]] = []
     for offset in range(0, padded_length, 4):
         chunk = tlv[offset : offset + 4].ljust(4, b"\x00")
-        pages.append((4 + offset // 4, chunk))
+        page = 4 + offset // 4
+        if page < 4:
+            raise NdefWriteError("protected_page")
+        pages.append((page, chunk))
 
     return WritePlan(
         tag_id=normalized_tag,

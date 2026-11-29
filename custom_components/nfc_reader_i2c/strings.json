@@ -255,6 +255,7 @@
     "unsupported_cc_version": "The tag NDEF version is not supported.",
     "read_protected": "The tag is read-protected, so it cannot be verified safely.",
     "write_protected": "The tag is write-protected.",
+    "protected_page": "Writing to protected tag pages is not allowed.",
     "no_ndef": "The tag has no writable NDEF area.",
     "unformatted_tag": "The data area does not contain a recognizable NDEF structure. Use force=true only if you want to overwrite it.",
     "capacity_exceeded": "The NDEF message is too large for this tag.",

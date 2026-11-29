@@ -255,6 +255,7 @@
     "unsupported_cc_version": "Die NDEF-Version des Tags wird nicht unterstützt.",
     "read_protected": "Der Tag ist lesegeschützt; eine sichere Prüfung ist nicht möglich.",
     "write_protected": "Der Tag ist schreibgeschützt.",
+    "protected_page": "Schreiben auf geschützte Tag-Seiten ist nicht erlaubt.",
     "no_ndef": "Auf dem Tag ist kein beschreibbarer NDEF-Bereich vorhanden.",
     "unformatted_tag": "Der Datenbereich enthält keine erkennbare NDEF-Struktur. Nutze force=true nur, wenn du diese Daten überschreiben willst.",
     "capacity_exceeded": "Die NDEF-Nachricht ist zu groß für diesen Tag.",
