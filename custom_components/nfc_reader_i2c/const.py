@@ -34,6 +34,10 @@ CONF_UNKNOWN_BEEPS: Final = "unknown_beeps"
 CONF_ERROR_BEEPS: Final = "error_beeps"
 CONF_BEEP_DURATION: Final = "beep_duration"
 CONF_BEEP_PAUSE: Final = "beep_pause"
+CONF_FEEDBACK_TYPE: Final = "feedback_type"
+CONF_FEEDBACK_SCRIPT_SUCCESS: Final = "feedback_script_success"
+CONF_FEEDBACK_SCRIPT_UNKNOWN: Final = "feedback_script_unknown"
+CONF_FEEDBACK_SCRIPT_ERROR: Final = "feedback_script_error"
 
 CONF_TAG_ID: Final = "tag_id"
 CONF_ACTIONS: Final = "actions"
@@ -53,6 +57,16 @@ CONNECTION_BRIDGE: Final = "bridge"
 CONNECTION_OPTIONS: Final = (CONNECTION_DIRECT, CONNECTION_BRIDGE)
 DEFAULT_BEEP_DURATION: Final = 80
 DEFAULT_BEEP_PAUSE: Final = 80
+
+FEEDBACK_TYPE_BUZZER: Final = "buzzer"
+FEEDBACK_TYPE_LED: Final = "led"
+FEEDBACK_TYPE_SCRIPT: Final = "script"
+FEEDBACK_TYPE_OPTIONS: Final = (
+    FEEDBACK_TYPE_BUZZER,
+    FEEDBACK_TYPE_LED,
+    FEEDBACK_TYPE_SCRIPT,
+)
+DEFAULT_FEEDBACK_TYPE: Final = FEEDBACK_TYPE_BUZZER
 
 PIN_NONE: Final = "none"
 PIN_P32: Final = "P32"
@@ -119,6 +133,7 @@ class ReaderOptions:
     debounce_seconds: float = DEFAULT_DEBOUNCE
     feedback_enabled: bool = False
     feedback_controller: str = DEFAULT_FEEDBACK_CONTROLLER
+    feedback_type: str = DEFAULT_FEEDBACK_TYPE
     pi_gpiochip: int = DEFAULT_PI_GPIOCHIP
     buzzer_pin: str = PIN_NONE
     led_pin: str = PIN_NONE
@@ -132,6 +147,9 @@ class ReaderOptions:
     error_beeps: int = 3
     beep_duration: int = DEFAULT_BEEP_DURATION
     beep_pause: int = DEFAULT_BEEP_PAUSE
+    feedback_script_success: str = ""
+    feedback_script_unknown: str = ""
+    feedback_script_error: str = ""
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any] | None) -> "ReaderOptions":
@@ -159,6 +177,12 @@ class ReaderOptions:
                 return default
             return max(low, min(high, value))
 
+        def _str(key: str, default: str = "") -> str:
+            value = values.get(key, default)
+            if isinstance(value, str):
+                return value.strip()
+            return str(value)
+
         def _pin(key: str) -> str:
             value = str(values.get(key, PIN_NONE))
             return value if value in PIN_OPTIONS else PIN_NONE
@@ -171,6 +195,10 @@ class ReaderOptions:
             value = str(values.get(key, default))
             return value if value in CONTROLLER_OPTIONS else default
 
+        def _feedback_type(key: str, default: str) -> str:
+            value = str(values.get(key, default))
+            return value if value in FEEDBACK_TYPE_OPTIONS else default
+
         return cls(
             debug=_bool(CONF_DEBUG, False),
             read_ndef=_bool(CONF_READ_NDEF, True),
@@ -179,6 +207,7 @@ class ReaderOptions:
             feedback_controller=_controller(
                 CONF_FEEDBACK_CONTROLLER, DEFAULT_FEEDBACK_CONTROLLER
             ),
+            feedback_type=_feedback_type(CONF_FEEDBACK_TYPE, DEFAULT_FEEDBACK_TYPE),
             pi_gpiochip=_int(CONF_PI_GPIOCHIP, DEFAULT_PI_GPIOCHIP, 0, 7),
             buzzer_pin=_pin(CONF_BUZZER_PIN),
             led_pin=_pin(CONF_LED_PIN),
@@ -192,6 +221,9 @@ class ReaderOptions:
             error_beeps=_int(CONF_ERROR_BEEPS, 3, 0, 5),
             beep_duration=_int(CONF_BEEP_DURATION, DEFAULT_BEEP_DURATION, 20, 1000),
             beep_pause=_int(CONF_BEEP_PAUSE, DEFAULT_BEEP_PAUSE, 20, 1000),
+            feedback_script_success=_str(CONF_FEEDBACK_SCRIPT_SUCCESS),
+            feedback_script_unknown=_str(CONF_FEEDBACK_SCRIPT_UNKNOWN),
+            feedback_script_error=_str(CONF_FEEDBACK_SCRIPT_ERROR),
         )
 
     def as_mapping(self) -> dict[str, Any]:
@@ -216,4 +248,8 @@ class ReaderOptions:
             CONF_ERROR_BEEPS: self.error_beeps,
             CONF_BEEP_DURATION: self.beep_duration,
             CONF_BEEP_PAUSE: self.beep_pause,
+            CONF_FEEDBACK_TYPE: self.feedback_type,
+            CONF_FEEDBACK_SCRIPT_SUCCESS: self.feedback_script_success,
+            CONF_FEEDBACK_SCRIPT_UNKNOWN: self.feedback_script_unknown,
+            CONF_FEEDBACK_SCRIPT_ERROR: self.feedback_script_error,
         }
