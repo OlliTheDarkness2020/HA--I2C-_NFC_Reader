@@ -179,6 +179,8 @@ class ReaderOptions:
 
         def _str(key: str, default: str = "") -> str:
             value = values.get(key, default)
+            if value is None:
+                return ""
             if isinstance(value, str):
                 return value.strip()
             return str(value)

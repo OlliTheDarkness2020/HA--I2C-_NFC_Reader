@@ -45,6 +45,10 @@ from .const import (
     CONF_ERROR_BEEPS,
     CONF_FEEDBACK_CONTROLLER,
     CONF_FEEDBACK_ENABLED,
+    CONF_FEEDBACK_SCRIPT_ERROR,
+    CONF_FEEDBACK_SCRIPT_SUCCESS,
+    CONF_FEEDBACK_SCRIPT_UNKNOWN,
+    CONF_FEEDBACK_TYPE,
     CONF_LED_PIN,
     CONF_LED2_PIN,
     CONF_LED2_ROLE,
@@ -64,9 +68,13 @@ from .const import (
     DEFAULT_BRIDGE_PORT,
     DEFAULT_BUS,
     DEFAULT_FEEDBACK_CONTROLLER,
+    DEFAULT_FEEDBACK_TYPE,
     DEFAULT_PI_GPIOCHIP,
     DEFAULT_TITLE,
     DOMAIN,
+    FEEDBACK_TYPE_BUZZER,
+    FEEDBACK_TYPE_LED,
+    FEEDBACK_TYPE_SCRIPT,
     PATTERN_ERROR,
     PATTERN_SUCCESS,
     PATTERN_UNKNOWN,
@@ -85,7 +93,7 @@ from .bridge import (
     bridge_unique_id,
     normalize_bridge_url,
 )
-from .feedback import validate_feedback_config
+from .feedback import validate_feedback_config, validate_feedback_scripts
 from .pn532 import Pn532Error, Pn532I2C
 from .tag import InvalidUidError, format_uid, normalize_uid
 from .transport import SmbusTransport
@@ -157,6 +165,25 @@ FEEDBACK_CONTROLLER_SELECTOR = SelectSelector(
     )
 )
 
+FEEDBACK_TYPE_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[
+            SelectOptionDict(
+                value=FEEDBACK_TYPE_BUZZER,
+                label="Buzzer and LED (GPIO)",
+            ),
+            SelectOptionDict(
+                value=FEEDBACK_TYPE_LED,
+                label="LED only (GPIO)",
+            ),
+            SelectOptionDict(
+                value=FEEDBACK_TYPE_SCRIPT,
+                label="Script",
+            ),
+        ]
+    )
+)
+
 PI_GPIOCHIP_SELECTOR = NumberSelector(
     NumberSelectorConfig(min=0, max=7, step=1, mode=NumberSelectorMode.BOX)
 )
@@ -210,6 +237,10 @@ OPTIONS_SCHEMA = probatio.Schema(
             CONF_FEEDBACK_CONTROLLER,
             default=DEFAULT_FEEDBACK_CONTROLLER,
         ): FEEDBACK_CONTROLLER_SELECTOR,
+        probatio.Required(
+            CONF_FEEDBACK_TYPE,
+            default=DEFAULT_FEEDBACK_TYPE,
+        ): FEEDBACK_TYPE_SELECTOR,
         probatio.Required(
             CONF_PI_GPIOCHIP,
             default=DEFAULT_PI_GPIOCHIP,
@@ -480,10 +511,12 @@ class NfcReaderI2cOptionsFlow(OptionsFlow):
                     ),
                     errors={"base": error},
                 )
-            self._pending = dict(user_input)
+            # Keep option keys that are not part of this form (for example the
+            # script feedback settings when the type is switched temporarily).
+            self._pending = {**self.config_entry.options, **user_input}
             if self._led_role_fields():
                 return await self.async_step_led_roles()
-            return self.async_create_entry(data=self._pending)
+            return await self._async_finish()
 
         options = ReaderOptions.from_mapping(self.config_entry.options)
         return self.async_show_form(
@@ -502,7 +535,7 @@ class NfcReaderI2cOptionsFlow(OptionsFlow):
 
         fields = self._led_role_fields()
         if not fields:
-            return self.async_create_entry(data=self._pending)
+            return await self._async_finish()
 
         if user_input is not None:
             data = {**self._pending, **user_input}
@@ -515,12 +548,78 @@ class NfcReaderI2cOptionsFlow(OptionsFlow):
                     ),
                     errors={"base": error},
                 )
-            return self.async_create_entry(data=data)
+            self._pending = data
+            return await self._async_finish()
 
         return self.async_show_form(
             step_id="led_roles",
             data_schema=probatio.Schema(fields),
         )
+
+    def _script_schema(self) -> probatio.Schema:
+        """Return the script form with the currently available scripts."""
+
+        options = [
+            SelectOptionDict(value=state.entity_id, label=state.name)
+            for state in self.hass.states.async_all("script")
+        ]
+        selector = SelectSelector(
+            SelectSelectorConfig(options=options, custom_value=True)
+        )
+        return probatio.Schema(
+            {
+                probatio.Optional(CONF_FEEDBACK_SCRIPT_SUCCESS): selector,
+                probatio.Optional(CONF_FEEDBACK_SCRIPT_UNKNOWN): selector,
+                probatio.Optional(CONF_FEEDBACK_SCRIPT_ERROR): selector,
+            }
+        )
+
+    async def async_step_feedback_scripts(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Ask which script signals each feedback pattern."""
+
+        if user_input is not None:
+            data = {**self._pending, **user_input}
+            if (
+                error := validate_feedback_config(data)
+                or validate_feedback_scripts(data)
+            ) is not None:
+                return self.async_show_form(
+                    step_id="feedback_scripts",
+                    data_schema=self.add_suggested_values_to_schema(
+                        self._script_schema(),
+                        data,
+                    ),
+                    errors={"base": error},
+                )
+            self._pending = data
+            return self.async_create_entry(data=data)
+
+        return self.async_show_form(
+            step_id="feedback_scripts",
+            data_schema=self.add_suggested_values_to_schema(
+                self._script_schema(),
+                ReaderOptions.from_mapping(self._pending).as_mapping(),
+            ),
+        )
+
+    def _feedback_scripts_needed(self) -> bool:
+        """Return whether the script feedback form is required."""
+
+        options = ReaderOptions.from_mapping(self._pending)
+        return (
+            options.feedback_enabled
+            and options.feedback_type == FEEDBACK_TYPE_SCRIPT
+        )
+
+    async def _async_finish(self) -> ConfigFlowResult:
+        """Show the script form when needed, otherwise save the options."""
+
+        if self._feedback_scripts_needed():
+            return await self.async_step_feedback_scripts()
+        return self.async_create_entry(data=dict(self._pending))
 
 
 class MappingSubentryFlow(ConfigSubentryFlow):

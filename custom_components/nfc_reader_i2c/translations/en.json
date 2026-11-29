@@ -61,6 +61,7 @@
           "debounce_seconds": "Debounce time",
           "feedback_enabled": "Enable feedback",
           "feedback_controller": "GPIO controller",
+          "feedback_type": "Feedback type",
           "buzzer_pin": "Buzzer pin",
           "led_pin": "LED pin",
           "led2_pin": "Second LED pin",
@@ -79,6 +80,7 @@
           "debounce_seconds": "Minimum time after the same tag was removed before it can trigger again.",
           "feedback_enabled": "Use the selected GPIO controller for buzzer or LED feedback.",
           "feedback_controller": "Select the controller that drives the feedback. PN532 uses its own P32/P34 pins; Raspberry Pi uses BCM GPIO lines.",
+          "feedback_type": "Buzzer and LED drive the configured GPIO outputs, LED only skips the buzzer, and Script runs a script instead of the GPIO feedback. The fault LED stays active in every mode.",
           "buzzer_pin": "Feedback pin: P32/P34 for the PN532 or GPIO4 to GPIO27 for the Raspberry Pi. Select none to disable this output.",
           "led_pin": "Feedback pin: P32/P34 for the PN532 or GPIO4 to GPIO27 for the Raspberry Pi. Select none to disable this output.",
           "led2_pin": "Optional second LED on a Raspberry Pi GPIO (GPIO4 to GPIO27). It is always driven through the Raspberry Pi, also when the buzzer and first LED use the PN532 pins. Select none to disable.",
@@ -103,13 +105,29 @@
           "led2_role": "What the second LED signals: OK after a mapping runs, unknown tag, error when an action fails, or fault while the reader is offline (steady light).",
           "led3_role": "What the third LED signals: OK after a mapping runs, unknown tag, error when an action fails, or fault while the reader is offline (steady light)."
         }
+      },
+      "feedback_scripts": {
+        "title": "Script feedback",
+        "description": "Choose the script that runs for each event. Leave a field empty when that event should not run a script.",
+        "data": {
+          "feedback_script_success": "Script on success",
+          "feedback_script_unknown": "Script for unknown tags",
+          "feedback_script_error": "Script on error"
+        },
+        "data_description": {
+          "feedback_script_success": "Runs after a mapping was executed. The tag data and the pattern name are passed as script variables.",
+          "feedback_script_unknown": "Runs when no mapping matches the tag. The tag data and the pattern name are passed as script variables.",
+          "feedback_script_error": "Runs when a mapping action failed. The tag data and the pattern name are passed as script variables."
+        }
       }
     },
     "error": {
       "wrong_controller_pin": "The selected pin does not belong to the selected GPIO controller. Choose P32/P34 for the PN532 or a GPIO pin for the Raspberry Pi.",
       "led_requires_gpio": "LED 2 and LED 3 must use a Raspberry Pi GPIO pin (GPIO4 to GPIO27).",
       "led_role_required": "Select a meaning for each configured extra LED, or set its pin to none.",
-      "duplicate_feedback_pin": "Each feedback output needs its own pin."
+      "duplicate_feedback_pin": "Each feedback output needs its own pin.",
+      "feedback_script_missing": "Choose at least one script for the script feedback or pick a different feedback type.",
+      "feedback_script_invalid": "Choose a script entity (script.*) for the script feedback."
     }
   },
   "config_subentries": {
@@ -191,7 +209,7 @@
   "services": {
     "beep": {
       "name": "Play feedback pattern",
-      "description": "Play a buzzer or LED pattern on the selected GPIO controller.",
+      "description": "Play the feedback for a pattern: buzzer and LED pulses or the configured script.",
       "fields": {
         "pattern": {
           "name": "Pattern",

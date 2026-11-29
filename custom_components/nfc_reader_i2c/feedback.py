@@ -9,6 +9,11 @@ from typing import Any, Final
 from .const import (
     CONF_BUZZER_PIN,
     CONF_FEEDBACK_CONTROLLER,
+    CONF_FEEDBACK_ENABLED,
+    CONF_FEEDBACK_SCRIPT_ERROR,
+    CONF_FEEDBACK_SCRIPT_SUCCESS,
+    CONF_FEEDBACK_SCRIPT_UNKNOWN,
+    CONF_FEEDBACK_TYPE,
     CONF_LED_PIN,
     CONF_LED2_PIN,
     CONF_LED2_ROLE,
@@ -17,6 +22,10 @@ from .const import (
     CONTROLLER_PN532,
     CONTROLLER_RASPBERRY_PI,
     DEFAULT_FEEDBACK_CONTROLLER,
+    DEFAULT_FEEDBACK_TYPE,
+    FEEDBACK_TYPE_BUZZER,
+    FEEDBACK_TYPE_LED,
+    FEEDBACK_TYPE_SCRIPT,
     PATTERN_ERROR,
     PATTERN_SUCCESS,
     PATTERN_UNKNOWN,
@@ -66,6 +75,18 @@ def pi_pin_number(pin: str) -> int | None:
     return PI_PIN_NUMBERS.get(pin)
 
 
+def hardware_feedback_enabled(options: ReaderOptions) -> bool:
+    """Return whether the feedback type drives GPIO outputs."""
+
+    return options.feedback_type in (FEEDBACK_TYPE_BUZZER, FEEDBACK_TYPE_LED)
+
+
+def buzzer_feedback_enabled(options: ReaderOptions) -> bool:
+    """Return whether the buzzer takes part in the feedback."""
+
+    return options.feedback_type == FEEDBACK_TYPE_BUZZER
+
+
 def pi_feedback_pins(options: ReaderOptions) -> tuple[int, ...]:
     """Return the BCM output pins driven through Raspberry Pi GPIO.
 
@@ -74,13 +95,18 @@ def pi_feedback_pins(options: ReaderOptions) -> tuple[int, ...]:
     LED working even if the PN532 itself is unreachable.
     """
 
+    if not hardware_feedback_enabled(options):
+        return ()
+
+    selected: list[str] = []
+    if options.feedback_controller == CONTROLLER_RASPBERRY_PI:
+        if buzzer_feedback_enabled(options):
+            selected.append(options.buzzer_pin)
+        selected.append(options.led_pin)
+    selected.extend((options.led2_pin, options.led3_pin))
+
     pins: list[int] = []
-    for pin in (
-        options.buzzer_pin,
-        options.led_pin,
-        options.led2_pin,
-        options.led3_pin,
-    ):
+    for pin in selected:
         number = pi_pin_number(pin)
         if number is not None and number not in pins:
             pins.append(number)
@@ -110,11 +136,15 @@ def pi_output_values(
     """Return the logical Raspberry Pi output values for one feedback step."""
 
     values: dict[int, bool] = {}
-    if options.feedback_controller == CONTROLLER_RASPBERRY_PI:
-        for pin in (options.buzzer_pin, options.led_pin):
-            number = pi_pin_number(pin)
+    hardware = hardware_feedback_enabled(options)
+    if hardware and options.feedback_controller == CONTROLLER_RASPBERRY_PI:
+        if buzzer_feedback_enabled(options):
+            number = pi_pin_number(options.buzzer_pin)
             if number is not None:
                 values[number] = active
+        number = pi_pin_number(options.led_pin)
+        if number is not None:
+            values[number] = active
 
     for pin, role in (
         (options.led2_pin, options.led2_role),
@@ -126,7 +156,7 @@ def pi_output_values(
         if role == ROLE_FAULT:
             values[number] = fault_active
         else:
-            values[number] = active and role == pattern
+            values[number] = hardware and active and role == pattern
     return values
 
 
@@ -181,9 +211,14 @@ def validate_feedback_config(
 def pn532_pin_bits(options: ReaderOptions) -> int:
     """Return the configured PN532 P3 output bits."""
 
+    if not hardware_feedback_enabled(options):
+        return 0
     if options.feedback_controller != CONTROLLER_PN532:
         return 0
-    return pin_mask(options.buzzer_pin) | pin_mask(options.led_pin)
+    bits = pin_mask(options.led_pin)
+    if buzzer_feedback_enabled(options):
+        bits |= pin_mask(options.buzzer_pin)
+    return bits
 
 
 def pn532_output_value(active: bool, options: ReaderOptions) -> int:
@@ -204,6 +239,9 @@ def build_feedback_sequence(
     if not options.feedback_enabled:
         return []
 
+    if not hardware_feedback_enabled(options):
+        return []
+
     if not pn532_pin_bits(options) and not pi_feedback_pins(options):
         return []
 
@@ -219,6 +257,73 @@ def build_feedback_sequence(
         sequence.append(FeedbackStep(True, duration))
         sequence.append(FeedbackStep(False, pause if index < count - 1 else 0.0))
     return sequence
+
+
+_SCRIPT_OPTION_BY_PATTERN: Final = {
+    PATTERN_SUCCESS: "feedback_script_success",
+    PATTERN_UNKNOWN: "feedback_script_unknown",
+    PATTERN_ERROR: "feedback_script_error",
+}
+
+
+def feedback_script_for_pattern(pattern: str, options: ReaderOptions) -> str:
+    """Return the script entity configured for a feedback pattern."""
+
+    attribute = _SCRIPT_OPTION_BY_PATTERN.get(pattern)
+    if attribute is None:
+        return ""
+    return str(getattr(options, attribute, "") or "").strip()
+
+
+def feedback_script_data(
+    pattern: str,
+    options: ReaderOptions,
+    variables: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Return the 'script.turn_on' payload for a pattern, if one is configured."""
+
+    script_id = feedback_script_for_pattern(pattern, options)
+    if not script_id:
+        return None
+
+    payload = dict(variables or {})
+    payload["pattern"] = pattern
+    return {"entity_id": script_id, "variables": payload}
+
+
+def _script_values(data: Mapping[str, Any]) -> tuple[str, ...]:
+    """Return the three configured script entity ids."""
+
+    return tuple(
+        str(data.get(key) or "").strip()
+        for key in (
+            CONF_FEEDBACK_SCRIPT_SUCCESS,
+            CONF_FEEDBACK_SCRIPT_UNKNOWN,
+            CONF_FEEDBACK_SCRIPT_ERROR,
+        )
+    )
+
+
+def validate_feedback_scripts(data: Mapping[str, Any]) -> str | None:
+    """Return a form error key for an inconsistent script feedback setup."""
+
+    feedback_type = str(data.get(CONF_FEEDBACK_TYPE, DEFAULT_FEEDBACK_TYPE))
+    if feedback_type != FEEDBACK_TYPE_SCRIPT:
+        return None
+
+    enabled: Any = data.get(CONF_FEEDBACK_ENABLED, False)
+    if isinstance(enabled, str):
+        enabled = enabled.strip().lower() in {"1", "true", "yes", "on"}
+    if not enabled:
+        return None
+
+    scripts = _script_values(data)
+    for script in scripts:
+        if script and not script.startswith("script."):
+            return "feedback_script_invalid"
+    if not any(scripts):
+        return "feedback_script_missing"
+    return None
 
 
 def pattern_keys() -> tuple[str, ...]:

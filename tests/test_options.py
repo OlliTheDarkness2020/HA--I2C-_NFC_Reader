@@ -7,6 +7,10 @@ from custom_components.nfc_reader_i2c.const import (
     CONF_BEEP_DURATION,
     CONF_BEEP_PAUSE,
     CONF_FEEDBACK_CONTROLLER,
+    CONF_FEEDBACK_SCRIPT_ERROR,
+    CONF_FEEDBACK_SCRIPT_SUCCESS,
+    CONF_FEEDBACK_SCRIPT_UNKNOWN,
+    CONF_FEEDBACK_TYPE,
     CONF_PI_GPIOCHIP,
     CONF_BUZZER_PIN,
     CONF_DEBOUNCE,
@@ -23,6 +27,9 @@ from custom_components.nfc_reader_i2c.const import (
     CONF_UNKNOWN_BEEPS,
     CONTROLLER_PN532,
     CONTROLLER_RASPBERRY_PI,
+    FEEDBACK_TYPE_BUZZER,
+    FEEDBACK_TYPE_LED,
+    FEEDBACK_TYPE_SCRIPT,
     PATTERN_ERROR,
     PIN_NONE,
     ROLE_FAULT,
@@ -39,6 +46,7 @@ def test_defaults() -> None:
     assert options.debounce_seconds == 2.0
     assert options.feedback_enabled is False
     assert options.feedback_controller == CONTROLLER_PN532
+    assert options.feedback_type == FEEDBACK_TYPE_BUZZER
     assert options.pi_gpiochip == 0
     assert options.buzzer_pin == PIN_NONE
     assert options.led_pin == PIN_NONE
@@ -160,3 +168,48 @@ def test_as_mapping_round_trip() -> None:
     )
 
     assert ReaderOptions.from_mapping(options.as_mapping()) == options
+
+def test_feedback_type_values() -> None:
+    assert (
+        ReaderOptions.from_mapping({CONF_FEEDBACK_TYPE: FEEDBACK_TYPE_LED}).feedback_type
+        == FEEDBACK_TYPE_LED
+    )
+    assert (
+        ReaderOptions.from_mapping(
+            {CONF_FEEDBACK_TYPE: FEEDBACK_TYPE_SCRIPT}
+        ).feedback_type
+        == FEEDBACK_TYPE_SCRIPT
+    )
+
+
+def test_invalid_feedback_type_uses_default() -> None:
+    for value in ("carrier-pigeon", "", None, 42):
+        options = ReaderOptions.from_mapping({CONF_FEEDBACK_TYPE: value})
+        assert options.feedback_type == FEEDBACK_TYPE_BUZZER
+
+
+def test_script_options_round_trip() -> None:
+    options = ReaderOptions(
+        feedback_enabled=True,
+        feedback_type=FEEDBACK_TYPE_SCRIPT,
+        feedback_script_success="script.tag_ok",
+        feedback_script_unknown="script.tag_unknown",
+        feedback_script_error="script.tag_error",
+    )
+
+    assert ReaderOptions.from_mapping(options.as_mapping()) == options
+    assert options.as_mapping()[CONF_FEEDBACK_SCRIPT_SUCCESS] == "script.tag_ok"
+
+
+def test_missing_scripts_become_empty_strings() -> None:
+    options = ReaderOptions.from_mapping(
+        {
+            CONF_FEEDBACK_SCRIPT_SUCCESS: None,
+            CONF_FEEDBACK_SCRIPT_UNKNOWN: " script.tag_unknown ",
+            CONF_FEEDBACK_SCRIPT_ERROR: 123,
+        }
+    )
+
+    assert options.feedback_script_success == ""
+    assert options.feedback_script_unknown == "script.tag_unknown"
+    assert options.feedback_script_error == "123"

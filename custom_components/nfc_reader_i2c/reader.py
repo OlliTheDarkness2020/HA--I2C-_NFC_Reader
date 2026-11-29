@@ -24,6 +24,7 @@ from .const import (
     DOMAIN,
     EVENT_TAG_SCANNED,
     EVENT_UNKNOWN_TAG,
+    FEEDBACK_TYPE_SCRIPT,
     MAX_NDEF_BYTES,
     NDEF_READ_TIMEOUT,
     PATTERN_ERROR,
@@ -35,6 +36,7 @@ from .const import (
 from .feedback import (
     build_feedback_sequence,
     fault_pins,
+    feedback_script_data,
     pi_output_values,
     pn532_output_value,
 )
@@ -226,10 +228,21 @@ class NfcReaderManager:
 
         self._event_callback = event_callback
 
-    async def async_play_feedback(self, pattern: str) -> None:
-        """Play a configured buzzer/LED pattern."""
+    async def async_play_feedback(
+        self,
+        pattern: str,
+        variables: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Play a configured pattern or run the feedback script."""
 
         options = self.options
+        if not options.feedback_enabled:
+            return
+
+        if options.feedback_type == FEEDBACK_TYPE_SCRIPT:
+            await self._async_run_feedback_script(pattern, variables)
+            return
+
         sequence = build_feedback_sequence(pattern, options)
         if not sequence:
             return
@@ -251,6 +264,32 @@ class NfcReaderManager:
                     await self._async_write_pi_gpio(values)
                 if step.delay > 0:
                     await asyncio.sleep(step.delay)
+
+    async def _async_run_feedback_script(
+        self,
+        pattern: str,
+        variables: Mapping[str, Any] | None,
+    ) -> None:
+        """Run the script configured for a feedback pattern."""
+
+        data = feedback_script_data(pattern, self.options, variables)
+        if data is None:
+            return
+
+        try:
+            await self.hass.services.async_call(
+                "script",
+                "turn_on",
+                data,
+                blocking=False,
+            )
+        except Exception:  # noqa: BLE001 - feedback must not stop the polling loop
+            _LOGGER.warning(
+                "Could not run feedback script %s for %s",
+                data["entity_id"],
+                pattern,
+                exc_info=True,
+            )
 
     async def _run(self) -> None:
         """Poll the reader until cancelled."""
@@ -425,7 +464,7 @@ class NfcReaderManager:
                 scan.uid,
                 self._last_mapping,
             )
-            await self.async_play_feedback(PATTERN_SUCCESS)
+            await self.async_play_feedback(PATTERN_SUCCESS, variables)
             return
 
         self.hass.bus.async_fire(EVENT_UNKNOWN_TAG, event_data)
@@ -433,7 +472,7 @@ class NfcReaderManager:
             self._event_callback("unknown_tag", event_data)
 
         _LOGGER.info("NFC tag %s scanned (no mapping)", scan.uid)
-        await self.async_play_feedback(PATTERN_UNKNOWN)
+        await self.async_play_feedback(PATTERN_UNKNOWN, variables)
 
     async def _async_run_mapping(
         self,
@@ -448,7 +487,7 @@ class NfcReaderManager:
             raise
         except Exception:  # noqa: BLE001 - user actions can fail in many ways
             _LOGGER.exception("NFC mapping %s failed", mapping.unique_id)
-            await self.async_play_feedback(PATTERN_ERROR)
+            await self.async_play_feedback(PATTERN_ERROR, variables)
 
     async def _async_write_pn532_gpio(self, value: int) -> None:
         """Write a PN532 P3 value without failing the polling loop."""
