@@ -15,22 +15,15 @@ Unter Home Assistant OS sieht der Core-Container `/dev/i2c-1` normalerweise nich
 
 ## Installation
 
-1. Das Repository beim Supervisor hinterlegen (Supervisor-CLI, z. B. über das SSH-App):
+1. **Einstellungen → Apps → App installieren**.
+2. Drei-Punkte-Menü → **Repositories** → `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader`.
+3. **NFC Reader (I2C) Bridge** installieren.
 
-   ```bash
-   ha store add https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader
-   ha store reload
-   ```
+   > [!TIP]
+   > Wird die App nicht angezeigt, unter **Apps** die Repositories neu laden oder Home Assistant neu starten.
 
-2. Die Bridge-App installieren:
-
-   ```bash
-   ha store apps install nfc_reader_i2c_bridge
-   ```
-
-   `ha store apps list` zeigt die verfügbaren Apps samt Slug.
-3. Unter **Konfiguration** Geräte und Adresse auswählen.
-4. Bridge-App starten.
+4. Unter **Konfiguration** Geräte und Adresse auswählen.
+5. Bridge-App starten.
 
 > [!WARNING]
 > Ab Bridge-App **0.2.0** lauten der interne Slug `nfc_reader_i2c_bridge` und der Hostname `nfc-reader-i2c-bridge`. Die bisherige Bridge-App wird nicht automatisch ersetzt. Alte Bridge-App entfernen, neue installieren und die Optionen erneut setzen.

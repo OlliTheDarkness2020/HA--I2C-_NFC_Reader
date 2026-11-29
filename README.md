@@ -24,7 +24,7 @@
 ---
 
 > [!NOTE]
-> **Terminologie / Terminology:** Home Assistant nennt Add-ons seit Version 2026.2 **Apps**. Sie werden vom Supervisor verwaltet und über dessen CLI (`ha store`) installiert; die Integration kommt aus dem **Marketplace**. Technische Bezeichner wie der Slug `nfc_reader_i2c_bridge`, die Supervisor-API und `hassio_api` bleiben unverändert. / Home Assistant calls add-ons **apps** since 2026.2. The Supervisor manages them and its CLI (`ha store`) installs them; the integration comes from the **Marketplace**. Internal identifiers such as the slug, Supervisor API, and `hassio_api` stay unchanged.
+> **Terminologie / Terminology:** Home Assistant nennt Add-ons seit Version 2026.2 **Apps**; der frühere Add-on Store heißt jetzt ebenfalls **Apps**. Technische Bezeichner wie der Slug `nfc_reader_i2c_bridge`, die Supervisor-API und `hassio_api` bleiben unverändert. / Home Assistant calls add-ons **apps** since 2026.2; the former Add-on Store is now simply **Apps**. Internal identifiers such as the slug, Supervisor API, and `hassio_api` stay unchanged.
 
 ## Deutsch
 
@@ -249,7 +249,7 @@ Seit Home Assistant 2026.11 ist der frühere HACS als **Marketplace** fest in Ho
 > [!NOTE]
 > Die Datei `hacs.json` behält ihren Namen. Der Marketplace nutzt weiterhin genau diese Metadatendatei.
 
-Der Marketplace installiert **nur die Integration**, keine Apps. Für HAOS kommt die Bridge-App zusätzlich über den Supervisor dazu (nächster Abschnitt).
+Der Marketplace installiert **nur die Integration**, keine Apps. Für HAOS die Bridge-App zusätzlich unter **Einstellungen → Apps** installieren.
 
 #### Integration manuell
 
@@ -263,22 +263,11 @@ Nach dem Neustart installiert Home Assistant `smbus2==0.6.1` automatisch.
 
 Vor der Einrichtung unter Home Assistant OS installieren:
 
-1. Das Repository beim Supervisor hinterlegen (Supervisor-CLI, z. B. über das SSH-App):
-
-   ```bash
-   ha store add https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader
-   ha store reload
-   ```
-
-2. Die Bridge-App installieren und starten:
-
-   ```bash
-   ha store apps install nfc_reader_i2c_bridge
-   ```
-
-   `ha store apps list` zeigt die verfügbaren Apps samt Slug.
-3. Unter **Konfiguration** das I2C-Gerät (`/dev/i2c-1`), die Adresse (`36`) und das GPIO-Gerät (`/dev/gpiochip0`; Pi 5 oft `/dev/gpiochip4`) wählen.
-4. Die Integration erkennt die Bridge-App normalerweise automatisch. Andernfalls in der Integration **HAOS-App-Bridge** wählen und die App-URL eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
+1. **Einstellungen → Apps → App installieren** öffnen.
+2. Drei-Punkte-Menü → **Repositories** → `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` hinzufügen.
+3. **NFC Reader (I2C) Bridge** installieren und starten.
+4. Unter **Konfiguration** das I2C-Gerät (`/dev/i2c-1`), die Adresse (`36`) und das GPIO-Gerät (`/dev/gpiochip0`; Pi 5 oft `/dev/gpiochip4`) wählen.
+5. Die Integration erkennt die Bridge-App normalerweise automatisch. Andernfalls in der Integration **HAOS-App-Bridge** wählen und die App-URL eintragen, z. B. `http://nfc-reader-i2c-bridge:8765`.
 
 Die Bridge-App veröffentlicht keinen Port ins LAN und verwendet keine Authentifizierung. Details und die API stehen in `nfc_reader_i2c_bridge/README.md`.
 
@@ -859,7 +848,7 @@ As of Home Assistant 2026.11, the former HACS is built into Home Assistant as th
 > [!NOTE]
 > The `hacs.json` file keeps its historical name. The Marketplace still reads exactly this metadata file.
 
-The Marketplace installs **only the integration**, not apps. On HAOS, the bridge app is added through the Supervisor instead (next section).
+The Marketplace installs **only the integration**, not apps. On HAOS, install the bridge app separately under **Settings → Apps**.
 
 #### Manual
 
@@ -873,22 +862,15 @@ Home Assistant installs `smbus2==0.6.1` automatically after the restart.
 
 Install this before setting up the integration on Home Assistant OS:
 
-1. Register the repository with the Supervisor (Supervisor CLI, for example through the SSH app):
+1. Open **Settings → Apps → Install app**.
+2. Three-dot menu → **Repositories** → add `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader`.
+3. Install and start **NFC Reader (I2C) Bridge**.
 
-   ```bash
-   ha store add https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader
-   ha store reload
-   ```
+   > [!TIP]
+   > If the bridge app is not listed, reload the repositories under **Apps** or restart Home Assistant.
 
-2. Install and start the bridge app:
-
-   ```bash
-   ha store apps install nfc_reader_i2c_bridge
-   ```
-
-   `ha store apps list` shows the available apps and their slug.
-3. Under **Configuration**, select the I2C device (`/dev/i2c-1`), address (`36`), and GPIO device (`/dev/gpiochip0`; Pi 5 often `/dev/gpiochip4`).
-4. The integration normally discovers the bridge app automatically. Otherwise choose **HAOS app bridge** and enter the bridge app URL, for example `http://nfc-reader-i2c-bridge:8765`.
+4. Under **Configuration**, select the I2C device (`/dev/i2c-1`), address (`36`), and GPIO device (`/dev/gpiochip0`; Pi 5 often `/dev/gpiochip4`).
+5. The integration normally discovers the bridge app automatically. Otherwise choose **HAOS app bridge** and enter the bridge app URL, for example `http://nfc-reader-i2c-bridge:8765`.
 
 The bridge app publishes no host port and has no authentication. See `nfc_reader_i2c_bridge/README.md` for details and the API.
 
@@ -1269,7 +1251,7 @@ nfc_reader_i2c_bridge/  HAOS bridge app: I2C / GPIO HTTP bridge
   translations/
     de.yaml
     en.yaml
-repository.yaml       Supervisor-Repository
+repository.yaml       Apps repository
 tests/                Unit tests without Home Assistant
 docs/wiki/            Vollständige Wiki-Seiten (Deutsch)
 assets/icon.svg

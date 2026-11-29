@@ -3,7 +3,7 @@
 Diese Seite führt von der leeren Home-Assistant-Instanz bis zum ersten Tag. Die Reihenfolge gilt für **Home Assistant OS**; bei Supervised/Container entfällt die Bridge-App.
 
 > [!NOTE]
-> Home Assistant nennt Add-ons seit Version 2026.2 **Apps**. Der Supervisor verwaltet sie; installiert werden sie über seine CLI (`ha store`). Technische Bezeichner wie der Slug `nfc_reader_i2c_bridge`, die Supervisor-API und `hassio_api` bleiben unverändert.
+> Home Assistant nennt Add-ons seit Version 2026.2 **Apps**; der frühere Add-on Store heißt jetzt ebenfalls **Apps**. Technische Bezeichner wie der Slug `nfc_reader_i2c_bridge`, die Supervisor-API und `hassio_api` bleiben unverändert.
 
 > [!WARNING]
 > **Breaking Change in 0.4.0:** Die Integrationsdomain ist jetzt `nfc_reader_i2c`; die Bridge-App nutzt den Slug `nfc_reader_i2c_bridge` und den Hostnamen `nfc-reader-i2c-bridge`. Bestehende Einträge werden nicht automatisch übernommen. Tag-Zuordnungen notieren, alten Integrationseintrag und alte Bridge-App entfernen, dann neu installieren und einrichten.
@@ -45,22 +45,15 @@ Seit Home Assistant 2026.11 ist der frühere HACS als **Marketplace** integriert
 
 Unter **Home Assistant OS** kann der Core-Container `/dev/i2c-1` normalerweise nicht selbst öffnen. Die Bridge-App übernimmt I2C und optional GPIO.
 
-1. Das Repository beim Supervisor hinterlegen (Supervisor-CLI, z. B. über das SSH-App):
+1. **Einstellungen → Apps → App installieren** öffnen.
+2. Drei-Punkte-Menü → **Repositories** → `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` hinzufügen.
+3. **NFC Reader (I2C) Bridge** installieren.
 
-   ```bash
-   ha store add https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader
-   ha store reload
-   ```
+   > [!TIP]
+   > Wird die Bridge-App nicht angezeigt, unter **Apps** die Repositories neu laden oder Home Assistant neu starten.
 
-2. Die Bridge-App installieren:
-
-   ```bash
-   ha store apps install nfc_reader_i2c_bridge
-   ```
-
-   `ha store apps list` zeigt die verfügbaren Apps samt Slug.
-3. Unter **Konfiguration** I2C-Gerät, Adresse und GPIO-Gerät auswählen.
-4. Bridge-App starten und in der Integration **HAOS-App-Bridge** wählen oder den erkannten Eintrag bestätigen.
+4. Unter **Konfiguration** I2C-Gerät, Adresse und GPIO-Gerät auswählen.
+5. Bridge-App starten und in der Integration **HAOS-App-Bridge** wählen oder den erkannten Eintrag bestätigen.
 
 Details: [Bridge-App](Add-on-Bridge.md).
 
