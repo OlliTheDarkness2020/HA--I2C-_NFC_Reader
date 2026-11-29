@@ -32,23 +32,29 @@ Geräte-Dropdown auswählen kann.
 
 ## Installation
 
-1. In Home Assistant **Einstellungen → Apps → App installieren** öffnen.
-2. Drei-Punkte-Menü → **Repositories** → Repository-URL
-   `https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader` hinzufügen.
-3. **NFC Reader (I2C) Bridge** installieren.
+1. Repository beim Supervisor hinterlegen (Supervisor-CLI, z. B. über das SSH-App):
 
-   > [!TIP]
-   > Wird die App nicht angezeigt, im App Store die Repository-Liste neu laden oder Home Assistant neu starten.
+   ```bash
+   ha store add https://github.com/OlliTheDarkness2020/HA--I2C-_NFC_Reader
+   ha store reload
+   ```
 
-4. Unter **Konfiguration** das I2C-Gerät (`/dev/i2c-1`), die Adresse (`36`)
+2. Bridge-App installieren:
+
+   ```bash
+   ha store apps install nfc_reader_i2c_bridge
+   ```
+
+   `ha store apps list` zeigt die verfügbaren Apps samt Slug.
+3. Unter **Konfiguration** das I2C-Gerät (`/dev/i2c-1`), die Adresse (`36`)
    und das GPIO-Gerät (`/dev/gpiochip0`) auswählen.
-5. Bridge-App starten. Sie meldet sich bei der Integration automatisch an.
+4. Bridge-App starten. Sie meldet sich bei der Integration automatisch an.
 
 > [!WARNING]
 > Ab Bridge-App **0.2.0** lautet der interne Slug `nfc_reader_i2c_bridge`, der Hostname `nfc-reader-i2c-bridge`. Die bisherige Bridge-App wird nicht automatisch ersetzt. Alte Bridge-App entfernen, neue installieren und die Optionen erneut setzen.
 
 Der Marketplace installiert nur die Integration. Die Bridge-App wird immer über den
-App Store installiert; beide Installationen verwenden dasselbe Repository.
+Supervisor installiert; beide Installationen verwenden dasselbe Repository.
 
 ### Raspberry Pi 5
 
@@ -101,6 +107,6 @@ Die Integration nutzt ausschließlich JSON über HTTP:
 This Home Assistant OS bridge app exposes the PN532 I2C bus and Raspberry Pi GPIO
 outputs to the **NFC Reader (I2C)** integration over the internal Supervisor
 network. It does not parse tags or run automations; those stay in the
-integration. Install it from the App Store, select the I2C and GPIO devices,
+integration. Install it through the Supervisor (`ha store apps install`), select the I2C and GPIO devices,
 then confirm the discovered bridge in the integration. No host ports are
 published and no authentication is used; keep it on the internal network.
